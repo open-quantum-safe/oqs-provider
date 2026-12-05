@@ -31,7 +31,7 @@ def server1(ossl, ossl_config, test_artifacts_dir, request, worker_id):
     server.kill()
 
 @pytest.mark.parametrize('kex_name', common.key_exchanges[:len(common.key_exchanges)//2])
-def test_sig_kem_pair(ossl, server0, test_artifacts_dir, kex_name, worker_id):
+def test_sig_kem_pair_first_half(ossl, server0, test_artifacts_dir, kex_name, worker_id):
     client_output = common.run_subprocess([ossl, 's_client',
                                                   '-groups', kex_name,
                                                   '-CAfile', os.path.join(test_artifacts_dir, '{}_{}_CA.crt'.format(worker_id, server0[0])),
@@ -43,7 +43,7 @@ def test_sig_kem_pair(ossl, server0, test_artifacts_dir, kex_name, worker_id):
         assert False, "Handshake failure."
 
 @pytest.mark.parametrize('kex_name', common.key_exchanges[len(common.key_exchanges)//2:])
-def test_sig_kem_pair(ossl, server1, test_artifacts_dir, kex_name, worker_id):
+def test_sig_kem_pair_second_half(ossl, server1, test_artifacts_dir, kex_name, worker_id):
     client_output = common.run_subprocess([ossl, 's_client',
                                                   '-groups', kex_name,
                                                   '-CAfile', os.path.join(test_artifacts_dir, '{}_{}_CA.crt'.format(worker_id, server1[0])),

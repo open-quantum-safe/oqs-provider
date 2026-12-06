@@ -27,8 +27,8 @@ static int test_oqs_signatures(const char *sigalg_name) {
     EVP_SIGNATURE *alg = NULL;
 #endif
     const char msg[] = "The quick brown fox jumps over... you know what";
-    unsigned char *sig;
-    size_t siglen;
+    unsigned char *sig = NULL;
+    size_t siglen = 0;
 
     int testresult = 1;
 
@@ -55,17 +55,23 @@ static int test_oqs_signatures(const char *sigalg_name) {
                                     NULL) &&
             EVP_DigestVerifyUpdate(mdctx, msg, sizeof(msg)) &&
             EVP_DigestVerifyFinal(mdctx, sig, siglen);
-        sig[0] = ~sig[0];
-        testresult &= EVP_DigestVerifyInit_ex(mdctx, NULL, "SHA512", libctx,
-                                              NULL, key, NULL) &&
-                      EVP_DigestVerifyUpdate(mdctx, msg, sizeof(msg)) &&
-                      !EVP_DigestVerifyFinal(mdctx, sig, siglen);
+        // only tamper with (and re-verify) the signature if this block
+        // actually allocated one; otherwise sig may be NULL or dangling
+        if (sig != NULL) {
+            sig[0] = ~sig[0];
+            testresult &=
+                EVP_DigestVerifyInit_ex(mdctx, NULL, "SHA512", libctx, NULL,
+                                        key, NULL) &&
+                EVP_DigestVerifyUpdate(mdctx, msg, sizeof(msg)) &&
+                !EVP_DigestVerifyFinal(mdctx, sig, siglen);
+        }
     }
 
     EVP_MD_CTX_free(mdctx);
     EVP_PKEY_free(key);
     EVP_PKEY_CTX_free(ctx);
     OPENSSL_free(sig);
+    sig = NULL;
     mdctx = NULL;
     key = NULL;
 
@@ -83,16 +89,20 @@ static int test_oqs_signatures(const char *sigalg_name) {
         EVP_DigestVerifyInit_ex(mdctx, NULL, NULL, libctx, NULL, key, NULL) &&
         EVP_DigestVerifyUpdate(mdctx, msg, sizeof(msg)) &&
         EVP_DigestVerifyFinal(mdctx, sig, siglen);
-    sig[0] = ~sig[0];
-    testresult &=
-        EVP_DigestVerifyInit_ex(mdctx, NULL, NULL, libctx, NULL, key, NULL) &&
-        EVP_DigestVerifyUpdate(mdctx, msg, sizeof(msg)) &&
-        !EVP_DigestVerifyFinal(mdctx, sig, siglen);
+    if (sig != NULL) {
+        sig[0] = ~sig[0];
+        testresult &=
+            EVP_DigestVerifyInit_ex(mdctx, NULL, NULL, libctx, NULL, key,
+                                    NULL) &&
+            EVP_DigestVerifyUpdate(mdctx, msg, sizeof(msg)) &&
+            !EVP_DigestVerifyFinal(mdctx, sig, siglen);
+    }
 
     EVP_MD_CTX_free(mdctx);
     EVP_PKEY_free(key);
     EVP_PKEY_CTX_free(ctx);
     OPENSSL_free(sig);
+    sig = NULL;
 #if (OPENSSL_VERSION_PREREQ(3, 4))
     key = NULL;
     testresult &=
@@ -112,16 +122,22 @@ static int test_oqs_signatures(const char *sigalg_name) {
         EVP_PKEY_verify_message_init(pctx, alg, NULL) &&
         EVP_PKEY_verify(pctx, sig, siglen, (const unsigned char *)msg,
                         sizeof(msg));
-    sig[0] = ~sig[0];
-    testresult &= EVP_PKEY_verify_message_init(pctx, alg, NULL) &&
-                  !EVP_PKEY_verify(pctx, sig, siglen,
-                                   (const unsigned char *)msg, sizeof(msg));
+    if (sig != NULL) {
+        sig[0] = ~sig[0];
+        testresult &= EVP_PKEY_verify_message_init(pctx, alg, NULL) &&
+                      !EVP_PKEY_verify(pctx, sig, siglen,
+                                       (const unsigned char *)msg,
+                                       sizeof(msg));
+    }
 
     EVP_PKEY_free(key);
     EVP_PKEY_CTX_free(ctx);
     EVP_PKEY_CTX_free(pctx);
     OPENSSL_free(sig);
     key = NULL;
+    ctx = NULL;
+    pctx = NULL;
+    sig = NULL;
 
     testresult &= (ctx = EVP_PKEY_CTX_new_from_name(libctx, sigalg_name,
                                                     OQSPROV_PROPQ)) != NULL &&
@@ -137,16 +153,22 @@ static int test_oqs_signatures(const char *sigalg_name) {
                   EVP_PKEY_verify_message_init(pctx, alg, NULL) &&
                   EVP_PKEY_verify(pctx, sig, siglen, (const unsigned char *)msg,
                                   sizeof(msg));
-    sig[0] = ~sig[0];
-    testresult &= EVP_PKEY_verify_message_init(pctx, alg, NULL) &&
-                  !EVP_PKEY_verify(pctx, sig, siglen,
-                                   (const unsigned char *)msg, sizeof(msg));
+    if (sig != NULL) {
+        sig[0] = ~sig[0];
+        testresult &= EVP_PKEY_verify_message_init(pctx, alg, NULL) &&
+                      !EVP_PKEY_verify(pctx, sig, siglen,
+                                       (const unsigned char *)msg,
+                                       sizeof(msg));
+    }
 
     EVP_PKEY_free(key);
     EVP_PKEY_CTX_free(ctx);
     EVP_PKEY_CTX_free(pctx);
     OPENSSL_free(sig);
     key = NULL;
+    ctx = NULL;
+    pctx = NULL;
+    sig = NULL;
 
     testresult &=
         (ctx = EVP_PKEY_CTX_new_from_name(libctx, sigalg_name,
@@ -165,18 +187,21 @@ static int test_oqs_signatures(const char *sigalg_name) {
         EVP_PKEY_verify_message_update(pctx, (const unsigned char *)msg,
                                        sizeof(msg)) &&
         EVP_PKEY_verify_message_final(pctx);
-    sig[0] = ~sig[0];
-    testresult &= EVP_PKEY_verify_message_init(pctx, alg, NULL) &&
-                  EVP_PKEY_CTX_set_signature(pctx, sig, siglen) &&
-                  EVP_PKEY_verify_message_update(
-                      pctx, (const unsigned char *)msg, sizeof(msg)) &&
-                  !EVP_PKEY_verify_message_final(pctx);
+    if (sig != NULL) {
+        sig[0] = ~sig[0];
+        testresult &= EVP_PKEY_verify_message_init(pctx, alg, NULL) &&
+                      EVP_PKEY_CTX_set_signature(pctx, sig, siglen) &&
+                      EVP_PKEY_verify_message_update(
+                          pctx, (const unsigned char *)msg, sizeof(msg)) &&
+                      !EVP_PKEY_verify_message_final(pctx);
+    }
 
     EVP_PKEY_free(key);
     EVP_PKEY_CTX_free(ctx);
     EVP_PKEY_CTX_free(pctx);
     EVP_SIGNATURE_free(alg);
     OPENSSL_free(sig);
+    sig = NULL;
 #endif
     return testresult;
 }
@@ -188,8 +213,8 @@ static int test_oqs_signatures_with_ctx_str(const char *sigalg_name) {
     OSSL_PARAM params[2] = {OSSL_PARAM_END, OSSL_PARAM_END};
     const char msg[] = "The quick brown fox jumps over... you know what";
     const char ctx_str[] = "Use a non-null context string";
-    unsigned char *sig;
-    size_t siglen;
+    unsigned char *sig = NULL;
+    size_t siglen = 0;
 
     int testresult = 1;
 
@@ -226,6 +251,7 @@ static int test_oqs_signatures_with_ctx_str(const char *sigalg_name) {
     EVP_PKEY_free(key);
     EVP_PKEY_CTX_free(ctx);
     OPENSSL_free(sig);
+    sig = NULL;
 #endif
     return testresult;
 }

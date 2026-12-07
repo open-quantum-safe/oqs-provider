@@ -199,7 +199,7 @@ OQSX_KEY *oqsx_d2i_PUBKEY(OQSX_KEY **a, const unsigned char **pp, long length) {
         return NULL;
 
     if (a != NULL) {
-        oqsx_key_free(*a);
+        oqsx_key_free_cb(*a);
         *a = key;
     }
     return key;
@@ -441,40 +441,40 @@ static void oqsx_key_adjust(void *key, struct der2key_ctx_st *ctx) {
  */
 #define DO_type_specific_keypair(keytype)                                      \
     "type-specific", 0, (OSSL_KEYMGMT_SELECT_KEYPAIR), NULL, NULL, NULL, NULL, \
-        NULL, NULL, oqsx_key_adjust, (free_key_fn *)oqsx_key_free
+        NULL, NULL, oqsx_key_adjust, (free_key_fn *)oqsx_key_free_cb
 
 #define DO_type_specific_pub(keytype)                                          \
     "type-specific", 0, (OSSL_KEYMGMT_SELECT_PUBLIC_KEY), NULL, NULL, NULL,    \
-        NULL, NULL, NULL, oqsx_key_adjust, (free_key_fn *)oqsx_key_free
+        NULL, NULL, NULL, oqsx_key_adjust, (free_key_fn *)oqsx_key_free_cb
 
 #define DO_type_specific_priv(keytype)                                         \
     "type-specific", 0, (OSSL_KEYMGMT_SELECT_PRIVATE_KEY), NULL, NULL, NULL,   \
-        NULL, NULL, NULL, oqsx_key_adjust, (free_key_fn *)oqsx_key_free
+        NULL, NULL, NULL, oqsx_key_adjust, (free_key_fn *)oqsx_key_free_cb
 
 #define DO_type_specific_params(keytype)                                       \
     "type-specific", 0, (OSSL_KEYMGMT_SELECT_ALL_PARAMETERS), NULL, NULL,      \
-        NULL, NULL, NULL, NULL, oqsx_key_adjust, (free_key_fn *)oqsx_key_free
+        NULL, NULL, NULL, NULL, oqsx_key_adjust, (free_key_fn *)oqsx_key_free_cb
 
 #define DO_type_specific(keytype)                                              \
     "type-specific", 0, (OSSL_KEYMGMT_SELECT_ALL), NULL, NULL, NULL, NULL,     \
-        NULL, NULL, oqsx_key_adjust, (free_key_fn *)oqsx_key_free
+        NULL, NULL, oqsx_key_adjust, (free_key_fn *)oqsx_key_free_cb
 
 #define DO_type_specific_no_pub(keytype)                                       \
     "type-specific", 0,                                                        \
         (OSSL_KEYMGMT_SELECT_PRIVATE_KEY |                                     \
          OSSL_KEYMGMT_SELECT_ALL_PARAMETERS),                                  \
         NULL, NULL, NULL, NULL, NULL, NULL, oqsx_key_adjust,                   \
-        (free_key_fn *)oqsx_key_free
+        (free_key_fn *)oqsx_key_free_cb
 
 #define DO_PrivateKeyInfo(keytype)                                             \
     "PrivateKeyInfo", 0, (OSSL_KEYMGMT_SELECT_PRIVATE_KEY), NULL, NULL, NULL,  \
         oqsx_d2i_PKCS8, NULL, NULL, oqsx_key_adjust,                           \
-        (free_key_fn *)oqsx_key_free
+        (free_key_fn *)oqsx_key_free_cb
 
 #define DO_SubjectPublicKeyInfo(keytype)                                       \
     "SubjectPublicKeyInfo", 0, (OSSL_KEYMGMT_SELECT_PUBLIC_KEY), NULL, NULL,   \
         NULL, NULL, (d2i_of_void *)oqsx_d2i_PUBKEY, NULL, oqsx_key_adjust,     \
-        (free_key_fn *)oqsx_key_free
+        (free_key_fn *)oqsx_key_free_cb
 
 /*
  * MAKE_DECODER is the single driver for creating OSSL_DISPATCH tables.

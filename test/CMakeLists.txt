@@ -210,6 +210,18 @@ add_executable(oqs_test_alg_overlap oqs_test_alg_overlap.c test_common.c)
 target_link_libraries(oqs_test_alg_overlap PRIVATE ${OPENSSL_CRYPTO_LIBRARY} OQS::oqs ${OQS_ADDL_SOCKET_LIBS} ${REQ_LIBS_T})
 
 add_test(
+    NAME oqs_cede_hybrids
+    COMMAND oqs_test_cede_hybrids
+            "oqsprovider"
+            "${CMAKE_CURRENT_SOURCE_DIR}/oqs.cnf"
+)
+set_tests_properties(oqs_cede_hybrids
+    PROPERTIES ENVIRONMENT "OPENSSL_MODULES=${OQS_PROV_BINARY_DIR}"
+)
+add_executable(oqs_test_cede_hybrids oqs_test_cede_hybrids.c test_common.c)
+target_link_libraries(oqs_test_cede_hybrids PRIVATE ${OPENSSL_CRYPTO_LIBRARY} OQS::oqs ${OQS_ADDL_SOCKET_LIBS} ${REQ_LIBS_T})
+
+add_test(
     NAME oqs_alloc_failures
     COMMAND oqs_test_alloc_failures
             "oqsprovider"
@@ -282,5 +294,6 @@ if (OQS_PROVIDER_BUILD_STATIC)
     oqs_test_alg_overlap
     oqs_test_alloc_failures
     oqs_test_privkey_cleanse
+    oqs_test_cede_hybrids
   )
 endif()

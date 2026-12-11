@@ -1315,9 +1315,7 @@ err:
     return NULL;
 }
 
-void oqsx_key_free_cb(void *key) {
-    oqsx_key_free((OQSX_KEY *)key);
-}
+void oqsx_key_free_cb(void *key) { oqsx_key_free((OQSX_KEY *)key); }
 void oqsx_key_free(OQSX_KEY *key) {
     int refcnt;
     if (key == NULL)

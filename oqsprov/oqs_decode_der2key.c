@@ -463,13 +463,11 @@ static void oqsx_key_adjust(void *key, struct der2key_ctx_st *ctx) {
     "type-specific", 0,                                                        \
         (OSSL_KEYMGMT_SELECT_PRIVATE_KEY |                                     \
          OSSL_KEYMGMT_SELECT_ALL_PARAMETERS),                                  \
-        NULL, NULL, NULL, NULL, NULL, NULL, oqsx_key_adjust,                   \
-        oqsx_key_free_cb
+        NULL, NULL, NULL, NULL, NULL, NULL, oqsx_key_adjust, oqsx_key_free_cb
 
 #define DO_PrivateKeyInfo(keytype)                                             \
     "PrivateKeyInfo", 0, (OSSL_KEYMGMT_SELECT_PRIVATE_KEY), NULL, NULL, NULL,  \
-        oqsx_d2i_PKCS8, NULL, NULL, oqsx_key_adjust,                           \
-        oqsx_key_free_cb
+        oqsx_d2i_PKCS8, NULL, NULL, oqsx_key_adjust, oqsx_key_free_cb
 
 #define DO_SubjectPublicKeyInfo(keytype)                                       \
     "SubjectPublicKeyInfo", 0, (OSSL_KEYMGMT_SELECT_PUBLIC_KEY), NULL, NULL,   \

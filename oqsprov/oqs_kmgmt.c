@@ -1677,7 +1677,7 @@ static void *p521_qruov5q31l10shake_gen_init(void *provctx, int selection) {
                                                                                \
     const OSSL_DISPATCH oqs_##alg##_keymgmt_functions[] = {                    \
         {OSSL_FUNC_KEYMGMT_NEW, (void (*)(void))alg##_new_key},                \
-        {OSSL_FUNC_KEYMGMT_FREE, oqsx_key_free_cb},               \
+        {OSSL_FUNC_KEYMGMT_FREE, (void (*)(void))oqsx_key_free_cb},               \
         {OSSL_FUNC_KEYMGMT_GET_PARAMS, (void (*)(void))oqsx_get_params},       \
         {OSSL_FUNC_KEYMGMT_SETTABLE_PARAMS,                                    \
          (void (*)(void))oqsx_settable_params},                                \
@@ -1715,7 +1715,7 @@ static void *p521_qruov5q31l10shake_gen_init(void *provctx, int selection) {
                                                                                \
     const OSSL_DISPATCH oqs_##tokalg##_keymgmt_functions[] = {                 \
         {OSSL_FUNC_KEYMGMT_NEW, (void (*)(void))tokalg##_new_key},             \
-        {OSSL_FUNC_KEYMGMT_FREE, oqsx_key_free_cb},               \
+        {OSSL_FUNC_KEYMGMT_FREE, (void (*)(void))oqsx_key_free_cb},               \
         {OSSL_FUNC_KEYMGMT_GET_PARAMS, (void (*)(void))oqsx_get_params},       \
         {OSSL_FUNC_KEYMGMT_SETTABLE_PARAMS,                                    \
          (void (*)(void))oqsx_settable_params},                                \
@@ -1753,7 +1753,7 @@ static void *p521_qruov5q31l10shake_gen_init(void *provctx, int selection) {
                                                                                \
     const OSSL_DISPATCH oqs_ecp_##tokalg##_keymgmt_functions[] = {             \
         {OSSL_FUNC_KEYMGMT_NEW, (void (*)(void))ecp_##tokalg##_new_key},       \
-        {OSSL_FUNC_KEYMGMT_FREE, oqsx_key_free_cb},               \
+        {OSSL_FUNC_KEYMGMT_FREE, (void (*)(void))oqsx_key_free_cb},               \
         {OSSL_FUNC_KEYMGMT_GET_PARAMS, (void (*)(void))oqsx_get_params},       \
         {OSSL_FUNC_KEYMGMT_SETTABLE_PARAMS,                                    \
          (void (*)(void))oqsx_settable_params},                                \
@@ -1791,7 +1791,7 @@ static void *p521_qruov5q31l10shake_gen_init(void *provctx, int selection) {
                                                                                \
     const OSSL_DISPATCH oqs_ecbp_##tokalg##_keymgmt_functions[] = {            \
         {OSSL_FUNC_KEYMGMT_NEW, (void (*)(void))ecbp_##tokalg##_new_key},      \
-        {OSSL_FUNC_KEYMGMT_FREE, oqsx_key_free_cb},               \
+        {OSSL_FUNC_KEYMGMT_FREE, (void (*)(void))oqsx_key_free_cb},               \
         {OSSL_FUNC_KEYMGMT_GET_PARAMS, (void (*)(void))oqsx_get_params},       \
         {OSSL_FUNC_KEYMGMT_SETTABLE_PARAMS,                                    \
          (void (*)(void))oqsx_settable_params},                                \
@@ -1830,7 +1830,7 @@ static void *p521_qruov5q31l10shake_gen_init(void *provctx, int selection) {
                                                                                \
     const OSSL_DISPATCH oqs_ecx_##tokalg##_keymgmt_functions[] = {             \
         {OSSL_FUNC_KEYMGMT_NEW, (void (*)(void))ecx_##tokalg##_new_key},       \
-        {OSSL_FUNC_KEYMGMT_FREE, oqsx_key_free_cb},               \
+        {OSSL_FUNC_KEYMGMT_FREE, (void (*)(void))oqsx_key_free_cb},               \
         {OSSL_FUNC_KEYMGMT_GET_PARAMS, (void (*)(void))oqsx_get_params},       \
         {OSSL_FUNC_KEYMGMT_SETTABLE_PARAMS,                                    \
          (void (*)(void))oqsx_settable_params},                                \

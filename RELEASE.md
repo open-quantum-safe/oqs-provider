@@ -3,6 +3,7 @@
 ### What's New
 
 * All algorithm names are lowercase: the CROSS and UOV variants have been renamed accordingly, e.g. `OV_Ip_pkc` to `ov_ip_pkc`. OIDs are unchanged, and OpenSSL matches algorithm names case-insensitively ([#852](https://github.com/open-quantum-safe/oqs-provider/pull/852)).
+* New environment variable `OQS_CEDE_HYBRIDS` withdraws all hybrid (classic+PQ) algorithms, so that another provider can serve them. Off by default; see [ALGORITHMS.md](ALGORITHMS.md).
 * Added the NIST additional signatures round 3 candidates FAEST, SDitH, SQIsign and QR-UOV, as well as the AES variants of SNOVA. See [README.md](README.md) for which variants are enabled for TLS.
 
 ### Breaking changes

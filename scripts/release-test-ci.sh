@@ -19,7 +19,20 @@ else
 fi
 
 if [ -d oqs-template ]; then
-    # Activate all algorithms
+    # Activate all algorithms. Signature variants disabled by default but usable
+    # in TLS ("enable: false" and "enable_tls: true", in any order) have no code
+    # points: give them and their 'mix_with' hybrids 'auto' ones, which
+    # generate.py then assigns.
+    perl -0pi -e '
+        s#^([ \t]*-[ \t]*\n)(([ \t]*).*?)(?=^[ \t]*-[ \t]*\n|\z)#
+            my ($dash, $block, $indent) = ($1, $2, $3);
+            if ($block =~ /^[ \t]*enable:[ \t]*false[ \t]*$/m &&
+                $block =~ /^[ \t]*enable_tls:[ \t]*true[ \t]*$/m) {
+                $block =~ s/\{/{\x27code_point\x27: \x27auto\x27, /g;
+                $block = "${indent}code_point: \x27auto\x27\n" . $block;
+            }
+            "$dash$block"
+        #gmse' oqs-template/generate.yml
     sed -i "s/enable\: false/enable\: true/g" oqs-template/generate.yml
     python3 oqs-template/generate.py
     ./scripts/fullbuild.sh

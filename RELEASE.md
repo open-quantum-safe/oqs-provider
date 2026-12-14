@@ -1,5 +1,9 @@
 # oqs-provider 0.13.0-dev
 
+## Release notes
+
+This is version 0.13.0 of oqs-provider which continues from the earlier 0.12.0 release. This release is fully tested to be used in conjunction with v0.17.0 of `liboqs`.
+
 ### What's New
 
 * All algorithm names are lowercase: the CROSS and UOV variants have been renamed accordingly, e.g. `OV_Ip_pkc` to `ov_ip_pkc`. OIDs are unchanged, and OpenSSL matches algorithm names case-insensitively ([#852](https://github.com/open-quantum-safe/oqs-provider/pull/852)).

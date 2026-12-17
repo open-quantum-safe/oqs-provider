@@ -32,7 +32,9 @@ if(USE_COVERAGE)
         message(FATAL_ERROR "USE_COVERAGE requires GCC or Clang.")
     endif()
     message(STATUS "Build is instrumented for code coverage")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} --coverage")
+    # Atomic counters keep hit counts exact when tests load the provider
+    # from several threads at once.
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} --coverage -fprofile-update=atomic")
 endif()
 
 option(OQS_KEM_ENCODERS "Provide encoders (and decoders) for KEM algorithms " OFF)

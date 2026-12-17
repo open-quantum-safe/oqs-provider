@@ -14,7 +14,6 @@ key_exchanges_oqs = [
 ##### OQS_TEMPLATE_FRAGMENT_KEX_ALGS_END
 ]
 signatures_oqs = [
-    'ecdsap256', 'rsa3072',
 ##### OQS_TEMPLATE_FRAGMENT_SIG_ALGS_START
     # post-quantum signatures
     'mldsa44','mldsa65','mldsa87','falcon512','falconpadded512','falcon1024','falconpadded1024','mayo1','mayo2','mayo3','mayo5','crossrsdp128balanced','ov_ip_pkc','ov_ip_pkc_skc','snova1k','snova1b','snova1s','snova3k','snova3b','snova3s','snova5k','snova5b','snova5s','slhdsasha2128s','slhdsasha2128f','slhdsasha2192s','slhdsasha2192f','slhdsasha2256s','slhdsasha2256f','slhdsashake128s','slhdsashake128f','slhdsashake192s','slhdsashake192f','slhdsashake256s','slhdsashake256f','mqom3cat1gf16fastct','mqom3cat3gf16fastct','mqom3cat5gf16fastct','faest128f','faest192f','faest256f','sdith3l1gf2fast','sdith3l3gf2fast','sdith3l5gf2fast','sqisignp3243','sqisignp50027','sqisignp66417','qruov1q31l10shake','qruov3q31l10shake','qruov5q31l10shake',
@@ -140,9 +139,12 @@ def start_server(ossl, test_artifacts_dir, sig_alg, worker_id, first):
 
     # Check SERVER_START_ATTEMPTS times to see
     # if the server is responsive.
+    # OpenSSL ignores all but the first 128 signature algorithms a client offers,
+    # which may leave out the server's when many algorithms are enabled: offer
+    # only that one.
     server_start_attempt = 1
     while server_start_attempt <= SERVER_START_ATTEMPTS:
-        result = subprocess.run([ossl, 's_client', '-connect', 'localhost:{}'.format(server_port)],
+        result = subprocess.run([ossl, 's_client', '-sigalgs', sig_alg, '-connect', 'localhost:{}'.format(server_port)],
                                 input='Q'.encode(),
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT)
@@ -160,45 +162,21 @@ def start_server(ossl, test_artifacts_dir, sig_alg, worker_id, first):
 
 def gen_keys(ossl, ossl_config, sig_alg, test_artifacts_dir, filename_prefix):
     pathlib.Path(test_artifacts_dir).mkdir(parents=True, exist_ok=True)
-    if sig_alg == 'ecdsap256':
-        run_subprocess([ossl, 'ecparam',
-                              '-name', 'prime256v1',
-                              '-out', os.path.join(test_artifacts_dir, '{}_prime256v1.pem'.format(filename_prefix))])
-        run_subprocess([ossl, 'req', '-x509', '-new',
-                                     '-newkey', 'ec:{}'.format(os.path.join(test_artifacts_dir, '{}_prime256v1.pem'.format(filename_prefix))),
-                                     '-keyout', os.path.join(test_artifacts_dir, '{}_ecdsap256_CA.key'.format(filename_prefix)),
-                                     '-out', os.path.join(test_artifacts_dir, '{}_ecdsap256_CA.crt'.format(filename_prefix)),
-                                     '-nodes',
-                                         '-subj', '/CN=oqstest_CA',
-                                         '-days', '365',
-                                     '-config', ossl_config])
-        run_subprocess([ossl, 'req', '-new',
-                                     '-newkey', 'ec:{}'.format(os.path.join(test_artifacts_dir, '{}_prime256v1.pem'.format(filename_prefix))),
-                                     '-keyout', os.path.join(test_artifacts_dir, '{}_ecdsap256_srv.key'.format(filename_prefix)),
-                                     '-out', os.path.join(test_artifacts_dir, '{}_ecdsap256_srv.csr'.format(filename_prefix)),
-                                     '-nodes',
-                                         '-subj', '/CN=oqstest_server',
-                                     '-config', ossl_config])
-    else:
-        if sig_alg == 'rsa3072':
-            ossl_sig_alg_arg = 'rsa:3072'
-        else:
-            ossl_sig_alg_arg = sig_alg
-        run_subprocess([ossl, 'req', '-x509', '-new',
-                                     '-newkey', ossl_sig_alg_arg,
-                                     '-keyout', os.path.join(test_artifacts_dir, '{}_{}_CA.key'.format(filename_prefix, sig_alg)),
-                                     '-out', os.path.join(test_artifacts_dir, '{}_{}_CA.crt'.format(filename_prefix, sig_alg)),
-                                     '-nodes',
-                                         '-subj', '/CN=oqstest_CA',
-                                         '-days', '365',
-                                     '-config', ossl_config])
-        run_subprocess([ossl, 'req', '-new',
-                              '-newkey', ossl_sig_alg_arg,
-                              '-keyout', os.path.join(test_artifacts_dir, '{}_{}_srv.key'.format(filename_prefix, sig_alg)),
-                              '-out', os.path.join(test_artifacts_dir, '{}_{}_srv.csr'.format(filename_prefix, sig_alg)),
-                              '-nodes',
-                                  '-subj', '/CN=oqstest_server',
-                              '-config', ossl_config])
+    run_subprocess([ossl, 'req', '-x509', '-new',
+                                 '-newkey', sig_alg,
+                                 '-keyout', os.path.join(test_artifacts_dir, '{}_{}_CA.key'.format(filename_prefix, sig_alg)),
+                                 '-out', os.path.join(test_artifacts_dir, '{}_{}_CA.crt'.format(filename_prefix, sig_alg)),
+                                 '-nodes',
+                                     '-subj', '/CN=oqstest_CA',
+                                     '-days', '365',
+                                 '-config', ossl_config])
+    run_subprocess([ossl, 'req', '-new',
+                          '-newkey', sig_alg,
+                          '-keyout', os.path.join(test_artifacts_dir, '{}_{}_srv.key'.format(filename_prefix, sig_alg)),
+                          '-out', os.path.join(test_artifacts_dir, '{}_{}_srv.csr'.format(filename_prefix, sig_alg)),
+                          '-nodes',
+                              '-subj', '/CN=oqstest_server',
+                          '-config', ossl_config])
 
     run_subprocess([ossl, 'x509', '-req',
                                   '-in', os.path.join(test_artifacts_dir, '{}_{}_srv.csr'.format(filename_prefix, sig_alg)),

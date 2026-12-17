@@ -32,8 +32,12 @@ def server1(ossl, ossl_config, test_artifacts_dir, request, worker_id):
 
 @pytest.mark.parametrize('kex_name', common.key_exchanges[:len(common.key_exchanges)//2])
 def test_sig_kem_pair_first_half(ossl, server0, test_artifacts_dir, kex_name, worker_id):
+    # OpenSSL ignores all but the first 128 signature algorithms a client
+    # offers, which may leave out the one under test when many algorithms are
+    # enabled: offer only that one.
     client_output = common.run_subprocess([ossl, 's_client',
                                                   '-groups', kex_name,
+                                                  '-sigalgs', server0[0],
                                                   '-CAfile', os.path.join(test_artifacts_dir, '{}_{}_CA.crt'.format(worker_id, server0[0])),
                                                   '-verify_return_error',
                                                   '-connect', 'localhost:{}'.format(server0[1])],
@@ -44,8 +48,10 @@ def test_sig_kem_pair_first_half(ossl, server0, test_artifacts_dir, kex_name, wo
 
 @pytest.mark.parametrize('kex_name', common.key_exchanges[len(common.key_exchanges)//2:])
 def test_sig_kem_pair_second_half(ossl, server1, test_artifacts_dir, kex_name, worker_id):
+    # As above: offer only the signature algorithm under test
     client_output = common.run_subprocess([ossl, 's_client',
                                                   '-groups', kex_name,
+                                                  '-sigalgs', server1[0],
                                                   '-CAfile', os.path.join(test_artifacts_dir, '{}_{}_CA.crt'.format(worker_id, server1[0])),
                                                   '-verify_return_error',
                                                   '-connect', 'localhost:{}'.format(server1[1])],

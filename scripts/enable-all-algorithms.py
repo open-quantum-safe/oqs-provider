@@ -9,13 +9,6 @@ import yaml
 
 GENERATE_YML = 'oqs-template/generate.yml'
 
-class Auto(str):
-    pass
-
-# generate.py only recognizes quoted 'auto' code points
-yaml.SafeDumper.add_representer(
-    Auto, lambda dumper, value: dumper.represent_scalar('tag:yaml.org,2002:str', value, style="'"))
-
 with open(GENERATE_YML, encoding='utf-8') as f:
     config = yaml.safe_load(f)
 
@@ -23,9 +16,9 @@ for family in config['sigs']:
     for i, variant in enumerate(family['variants']):
         if variant.get('enable') is False and variant.get('enable_tls') is True:
             for hybrid in variant.get('mix_with', []) or []:
-                hybrid['code_point'] = Auto('auto')
+                hybrid['code_point'] = 'auto'
             # generate.py expects a variant's code point before its hybrids'
-            variant = family['variants'][i] = {'code_point': Auto('auto'), **variant}
+            variant = family['variants'][i] = {'code_point': 'auto', **variant}
         variant['enable'] = True
 
 with open(GENERATE_YML, 'w', encoding='utf-8') as f:

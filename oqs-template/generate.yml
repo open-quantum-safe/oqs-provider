@@ -2168,7 +2168,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q127L3shake'
         oid: '1.3.6.1.4.1.22554.2.17.9.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.9.4'}]
@@ -2178,7 +2178,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q127L3aes'
         oid: '1.3.9999.15.24.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.24.4'}]
@@ -2188,7 +2188,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q31L3shake'
         oid: '1.3.6.1.4.1.22554.2.17.10.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.10.4'}]
@@ -2198,7 +2198,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q31L3aes'
         oid: '1.3.9999.15.25.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.25.4'}]
@@ -2230,7 +2230,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q7L10shake'
         oid: '1.3.6.1.4.1.22554.2.17.12.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.12.4'}]
@@ -2240,7 +2240,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q7L10aes'
         oid: '1.3.9999.15.27.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.27.4'}]

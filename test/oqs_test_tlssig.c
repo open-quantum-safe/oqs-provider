@@ -69,6 +69,14 @@ static int test_oqs_tlssig(const char *sig_name, int dtls_flag) {
         goto err;
     }
 
+    /* Offer only the algorithm under test: OpenSSL ignores all but the first
+       128 signature algorithms a client offers, which may leave it out when
+       many algorithms are enabled. */
+    if (!SSL_set1_sigalgs_list(clientssl, sig_name)) {
+        ret = -3;
+        goto err;
+    }
+
     testresult = create_tls_connection(serverssl, clientssl, SSL_ERROR_NONE);
     if (!testresult) {
         ret = -5;

@@ -818,9 +818,16 @@ static void *oqs_sig_dupctx(void *vpoqs_sigctx) {
         return NULL;
 
     *dstctx = *srcctx;
+    dstctx->propq = NULL;
     dstctx->sig = NULL;
+    dstctx->aid = NULL;
+    dstctx->aid_len = 0;
     dstctx->md = NULL;
     dstctx->mdctx = NULL;
+    dstctx->mddata = NULL;
+    dstctx->mdsize = 0;
+    dstctx->context_string = NULL;
+    dstctx->context_string_length = 0;
 #if (OPENSSL_VERSION_PREREQ(3, 4))
     dstctx->signature = NULL;
     dstctx->siglen = 0;

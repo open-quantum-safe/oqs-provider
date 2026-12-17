@@ -2,6 +2,7 @@
 
 #include <openssl/core_names.h>
 #include <openssl/evp.h>
+#include <openssl/params.h>
 #include <openssl/provider.h>
 #include <string.h>
 
@@ -64,6 +65,77 @@ int test_alloc_failures(const char *algname) {
     return testresult;
 }
 
+static int test_sig_dupctx_alloc_failures(const char *algname) {
+    EVP_PKEY_CTX *ctx = NULL, *pctx = NULL;
+    EVP_PKEY *key = NULL;
+    EVP_MD_CTX *src = NULL, *dup = NULL;
+    const unsigned char msg[] = "dupctx test";
+    unsigned char aid_buf[256];
+    OSSL_PARAM params[2];
+    long allocs = 0;
+
+    fprintf(stderr,
+            cGREEN "  Testing dupctx allocation failures for %s\n" cNORM,
+            algname);
+
+    fail_nth = -1;
+    T((ctx = EVP_PKEY_CTX_new_from_name(libctx, algname, OQSPROV_PROPQ)) !=
+      NULL);
+    T(EVP_PKEY_keygen_init(ctx) == 1);
+    T(EVP_PKEY_generate(ctx, &key) == 1);
+
+    T((src = EVP_MD_CTX_new()) != NULL);
+    T(EVP_DigestSignInit_ex(src, &pctx, NULL, libctx, OQSPROV_PROPQ, key,
+                            NULL) == 1);
+
+    /* Populate aid, optional context_string, and mddata on src */
+    params[0] = OSSL_PARAM_construct_octet_string(
+        OSSL_SIGNATURE_PARAM_ALGORITHM_ID, aid_buf, sizeof(aid_buf));
+    params[1] = OSSL_PARAM_construct_end();
+    T(EVP_PKEY_CTX_get_params(pctx, params) == 1);
+
+#if (OPENSSL_VERSION_PREREQ(3, 2) && defined(OQS_VERSION_MINOR) &&             \
+     (OQS_VERSION_MAJOR > 0 || OQS_VERSION_MINOR >= 14))
+    if (does_signature_algorithm_support_ctx_str(algname)) {
+        const char ctx_str[] = "test-context";
+        params[0] = OSSL_PARAM_construct_octet_string(
+            OSSL_SIGNATURE_PARAM_CONTEXT_STRING, (void *)ctx_str,
+            sizeof(ctx_str) - 1);
+        params[1] = OSSL_PARAM_construct_end();
+        T(EVP_PKEY_CTX_set_params(pctx, params) == 1);
+    }
+#endif
+    T(EVP_DigestSignUpdate(src, msg, sizeof(msg)) == 1);
+
+    target_file = "oqs_sig.c";
+    T((dup = EVP_MD_CTX_new()) != NULL);
+    hits = 0;
+    T(EVP_MD_CTX_copy_ex(dup, src) == 1);
+    allocs = hits;
+    EVP_MD_CTX_free(dup);
+
+    for (long i = 0; i < allocs; ++i) {
+        T((dup = EVP_MD_CTX_new()) != NULL);
+        hits = 0;
+        fail_nth = i;
+        int ok = EVP_MD_CTX_copy_ex(dup, src);
+        fail_nth = -1;
+        T(hits > i && ok == 0);
+        EVP_MD_CTX_free(dup);
+        ERR_clear_error();
+
+        /* Ensure src remains valid and independently duplicable */
+        T((dup = EVP_MD_CTX_new()) != NULL);
+        T(EVP_MD_CTX_copy_ex(dup, src) == 1);
+        EVP_MD_CTX_free(dup);
+    }
+
+    EVP_MD_CTX_free(src);
+    EVP_PKEY_free(key);
+    EVP_PKEY_CTX_free(ctx);
+    return allocs > 0;
+}
+
 // This test is meant to crash with either a NULL pointer access or
 // some address sanitizer error if malloc failures aren't handled
 int main(int argc, char *argv[]) {
@@ -87,9 +159,24 @@ int main(int argc, char *argv[]) {
 
     // We only want to insert malloc failures in oqsprov_keys.c
     target_file = "oqsprov_keys.c";
+    const char *dupctx_alg = NULL;
+    int dupctx_has_ctx = 0;
+    int has_default = OSSL_PROVIDER_available(libctx, "default");
 
     for (; algs && algs->algorithm_names != NULL; ++algs) {
         const char *name = algs->algorithm_names;
+        if (alg_is_enabled(name) &&
+            (!is_signature_algorithm_hybrid(name) || has_default)) {
+            int has_ctx = 0;
+#if (OPENSSL_VERSION_PREREQ(3, 2) && defined(OQS_VERSION_MINOR) &&             \
+     (OQS_VERSION_MAJOR > 0 || OQS_VERSION_MINOR >= 14))
+            has_ctx = does_signature_algorithm_support_ctx_str(name);
+#endif
+            if (dupctx_alg == NULL || (!dupctx_has_ctx && has_ctx)) {
+                dupctx_alg = name;
+                dupctx_has_ctx = has_ctx;
+            }
+        }
         if (!is_signature_algorithm_hybrid(name))
             continue;
 
@@ -137,6 +224,9 @@ int main(int argc, char *argv[]) {
             test_alloc_failures(name);
         }
     }
+
+    if (dupctx_alg != NULL)
+        work_done |= test_sig_dupctx_alloc_failures(dupctx_alg);
 
     if (!work_done)
         fprintf(stderr,

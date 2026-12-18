@@ -440,6 +440,65 @@ static unsigned char *get_spki_public_key(BUF_MEM *spki,
     return (unsigned char *)cursor + 1;
 }
 
+/*
+ * For an EC hybrid KEM private key CLASSICAL_LEN || CLASSICAL || PQ, re-encode
+ * the classical ECPrivateKey without its optional publicKey, which is valid
+ * but shorter, and keep the PQ key at its fixed offset. Returns 1 if such a
+ * key was built, 0 if the key type does not apply, -1 on error.
+ */
+static int make_short_classical_private_key(const unsigned char *private_key,
+                                            size_t private_key_len,
+                                            unsigned char **short_key) {
+    const unsigned char *p;
+    unsigned char *der = NULL;
+    EVP_PKEY *classical = NULL;
+    uint32_t classical_len;
+    int der_len, ret = 0;
+
+    *short_key = NULL;
+    if (private_key_len < SIZE_OF_UINT32)
+        return 0;
+    DECODE_UINT32(classical_len, private_key);
+    if (classical_len > private_key_len - SIZE_OF_UINT32)
+        return 0;
+
+    p = private_key + SIZE_OF_UINT32;
+    classical =
+        d2i_PrivateKey_ex(EVP_PKEY_EC, NULL, &p, classical_len, keyctx, NULL);
+    if (classical == NULL) {
+        ERR_clear_error();
+        return 0;
+    }
+    if (EVP_PKEY_set_int_param(classical, OSSL_PKEY_PARAM_EC_INCLUDE_PUBLIC,
+                               0) != 1 ||
+        (der_len = i2d_PrivateKey(classical, &der)) <= 0) {
+        ret = -1;
+        goto end;
+    }
+    if ((uint32_t)der_len >= classical_len)
+        goto end;
+
+    *short_key = calloc(1, private_key_len);
+    if (*short_key == NULL) {
+        ret = -1;
+        goto end;
+    }
+    (*short_key)[0] = (unsigned char)(der_len >> 24);
+    (*short_key)[1] = (unsigned char)(der_len >> 16);
+    (*short_key)[2] = (unsigned char)(der_len >> 8);
+    (*short_key)[3] = (unsigned char)der_len;
+    memcpy(*short_key + SIZE_OF_UINT32, der, der_len);
+    memcpy(*short_key + SIZE_OF_UINT32 + classical_len,
+           private_key + SIZE_OF_UINT32 + classical_len,
+           private_key_len - SIZE_OF_UINT32 - classical_len);
+    ret = 1;
+
+end:
+    OPENSSL_free(der);
+    EVP_PKEY_free(classical);
+    return ret;
+}
+
 static enum hybrid_length_test_result
 test_hybrid_kem_rejects_invalid_classical_length(const char *alg_name) {
     EVP_PKEY *key = NULL, *decoded = NULL;
@@ -447,7 +506,7 @@ test_hybrid_kem_rejects_invalid_classical_length(const char *alg_name) {
     unsigned char *public_key = NULL, *private_key = NULL;
     unsigned char *classical_public_key = NULL, *classical_in_public = NULL;
     unsigned char *pq_public_key = NULL, *spki_public_key = NULL;
-    unsigned char *classical_in_spki = NULL;
+    unsigned char *classical_in_spki = NULL, *short_private_key = NULL;
     size_t public_key_len = 0, private_key_len = 0;
     size_t classical_public_key_len = 0, pq_public_key_len = 0;
     int param_status;
@@ -489,6 +548,17 @@ test_hybrid_kem_rejects_invalid_classical_length(const char *alg_name) {
         !import_hybrid_key(alg_name, EVP_PKEY_KEYPAIR, public_key,
                            public_key_len, private_key, private_key_len))
         goto end;
+
+    /* A shorter classical private key must not shift the PQ key offset. */
+    param_status = make_short_classical_private_key(
+        private_key, private_key_len, &short_private_key);
+    if (param_status < 0)
+        goto end;
+    if (param_status == 1 &&
+        import_hybrid_key(alg_name, EVP_PKEY_KEYPAIR, public_key,
+                          public_key_len, short_private_key, private_key_len))
+        goto end;
+    ERR_clear_error();
 
     if (OBJ_sn2nid(alg_name) != NID_undef) {
         if (!encode_EVP_PKEY_prov(key, "DER", "SubjectPublicKeyInfo", NULL,
@@ -535,6 +605,7 @@ end:
     BUF_MEM_free(spki);
     free(public_key);
     free(private_key);
+    free(short_private_key);
     free(classical_public_key);
     free(pq_public_key);
     return result;

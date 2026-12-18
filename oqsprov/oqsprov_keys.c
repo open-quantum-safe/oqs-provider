@@ -864,6 +864,15 @@ static OQSX_KEY *oqsx_key_op(const X509_ALGOR *palg, const unsigned char *p,
                     ERR_raise(ERR_LIB_USER, OQSPROV_R_INVALID_ENCODING);
                     goto err_key_op;
                 }
+                /* EC hybrid KEM component offsets assume the fixed classical
+                 * length, so a shorter classical key cannot be accepted. */
+                if ((key->keytype == KEY_TYPE_ECP_HYB_KEM ||
+                     key->keytype == KEY_TYPE_ECBP_HYB_KEM ||
+                     key->keytype == KEY_TYPE_ECX_HYB_KEM) &&
+                    classical_privatekey_len != max_classical_privkey_len) {
+                    ERR_raise(ERR_LIB_USER, OQSPROV_R_INVALID_ENCODING);
+                    goto err_key_op;
+                }
             } else {
                 ERR_raise(ERR_LIB_USER, OQSPROV_R_INVALID_ENCODING);
                 goto err_key_op;
@@ -1423,6 +1432,15 @@ int oqsx_key_fromdata(OQSX_KEY *key, const OSSL_PARAM params[],
         if (key->privkeylen != pp1->data_size) {
             ERR_raise(ERR_LIB_USER, OQSPROV_R_INVALID_SIZE);
             return 0;
+        }
+        if (classic_lengths_fixed) {
+            uint32_t classical_privkey_len = 0;
+
+            DECODE_UINT32(classical_privkey_len, pp1->data);
+            if (classical_privkey_len != key->evp_info->length_private_key) {
+                ERR_raise(ERR_LIB_USER, OQSPROV_R_INVALID_ENCODING);
+                return 0;
+            }
         }
         OPENSSL_secure_clear_free(key->privkey, pp1->data_size);
         key->privkey = OPENSSL_secure_malloc(pp1->data_size);

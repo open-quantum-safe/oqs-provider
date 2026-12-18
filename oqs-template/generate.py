@@ -310,7 +310,11 @@ def free_code_points(config, kind):
 # saves the file
 def assign_auto_code_points(filename):
     text = file_get_contents(filename, encoding='utf-8')
-    pattern = re.compile(r"^(?!\s*#)(.*?'?(?:code_point|nid_hybrid|nid)'?:\s*)'auto'", re.MULTILINE)
+    # YAML treats auto, 'auto' and "auto" alike, so accept all three, as a
+    # whole value: at the end of the line or before a comment, or followed by
+    # ',', '}' or ']' in flow style
+    pattern = re.compile(r"""^(?!\s*#)(.*?'?(?:code_point|nid_hybrid|nid)'?:\s*)(?:'auto'|"auto"|auto)(?=\s*(?:[,}\]#]|$))""",
+                         re.MULTILINE)
     matches = len(pattern.findall(text))
     if matches == 0:
         return

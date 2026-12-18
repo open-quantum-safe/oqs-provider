@@ -1,3 +1,4 @@
+import functools
 import os
 import subprocess
 import pathlib
@@ -17,9 +18,9 @@ signatures_oqs = [
     'ecdsap256', 'rsa3072',
 ##### OQS_TEMPLATE_FRAGMENT_SIG_ALGS_START
     # post-quantum signatures
-    'mldsa44','mldsa65','mldsa87','falcon512','falconpadded512','falcon1024','falconpadded1024','mayo1','mayo2','mayo3','mayo5','crossrsdp128balanced','ov_ip_pkc','ov_ip_pkc_skc','snova1k','snova1b','snova1s','snova3k','snova3b','snova3s','snova5k','snova5b','snova5s','slhdsasha2128s','slhdsasha2128f','slhdsasha2192s','slhdsasha2192f','slhdsasha2256s','slhdsasha2256f','slhdsashake128s','slhdsashake128f','slhdsashake192s','slhdsashake192f','slhdsashake256s','slhdsashake256f','mqom3cat1gf16fastct','mqom3cat3gf16fastct','mqom3cat5gf16fastct','faest128f','faest192f','faest256f','sdith3l1gf2fast','sdith3l3gf2fast','sdith3l5gf2fast','sqisignp3243','sqisignp50027','sqisignp66417','qruov1q31l10shake','qruov3q31l10shake','qruov5q31l10shake',
+    'mldsa44','mldsa65','mldsa87','falcon512','falconpadded512','falcon1024','falconpadded1024','mayo1','mayo2','mayo3','mayo5','crossrsdp128balanced','ov_ip_pkc','ov_ip_pkc_skc','snova1k','snova1b','snova1s','snova3k','snova3b','snova3s','snova5k','snova5b','snova5s','slhdsasha2128s','slhdsasha2128f','slhdsasha2192s','slhdsasha2192f','slhdsasha2256s','slhdsasha2256f','slhdsashake128s','slhdsashake128f','slhdsashake192s','slhdsashake192f','slhdsashake256s','slhdsashake256f','mqom3cat1gf16fastct','mqom3cat3gf16fastct','mqom3cat5gf16fastct','faest128f','faest192f','faest256f','sdith3l1gf2fast','sdith3l3gf2fast','sdith3l5gf2fast','sqisignp3243','sqisignp50027','sqisignp66417','qruov1q31l10shake','qruov3q31l10shake',
     # post-quantum + classical signatures
-    'p256_mldsa44','rsa3072_mldsa44','p384_mldsa65','p521_mldsa87','p256_falcon512','rsa3072_falcon512','p256_falconpadded512','rsa3072_falconpadded512','p521_falcon1024','p521_falconpadded1024','p256_mayo1','p256_mayo2','p384_mayo3','p521_mayo5','p256_ov_ip_pkc','p256_ov_ip_pkc_skc','p256_snova1k','p256_snova1b','p256_snova1s','p384_snova3k','p384_snova3b','p384_snova3s','p521_snova5k','p521_snova5b','p521_snova5s','p256_mqom3cat1gf16fastct','p384_mqom3cat3gf16fastct','p521_mqom3cat5gf16fastct','p256_faest128f','p384_faest192f','p521_faest256f','p256_sdith3l1gf2fast','p384_sdith3l3gf2fast','p521_sdith3l5gf2fast','p256_sqisignp3243','p384_sqisignp50027','p521_sqisignp66417','p256_qruov1q31l10shake','p384_qruov3q31l10shake','p521_qruov5q31l10shake',
+    'p256_mldsa44','rsa3072_mldsa44','p384_mldsa65','p521_mldsa87','p256_falcon512','rsa3072_falcon512','p256_falconpadded512','rsa3072_falconpadded512','p521_falcon1024','p521_falconpadded1024','p256_mayo1','p256_mayo2','p384_mayo3','p521_mayo5','p256_ov_ip_pkc','p256_ov_ip_pkc_skc','p256_snova1k','p256_snova1b','p256_snova1s','p384_snova3k','p384_snova3b','p384_snova3s','p521_snova5k','p521_snova5b','p521_snova5s','p256_mqom3cat1gf16fastct','p384_mqom3cat3gf16fastct','p521_mqom3cat5gf16fastct','p256_faest128f','p384_faest192f','p521_faest256f','p256_sdith3l1gf2fast','p384_sdith3l3gf2fast','p521_sdith3l5gf2fast','p256_sqisignp3243','p384_sqisignp50027','p521_sqisignp66417','p256_qruov1q31l10shake','p384_qruov3q31l10shake',
     ##### OQS_TEMPLATE_FRAGMENT_SIG_ALGS_END
 ]
 
@@ -68,6 +69,40 @@ def set_kex_sig(ossl):
 
 
 SERVER_START_ATTEMPTS = 10
+
+# An OpenSSL server only considers the first 128 signature algorithms a client
+# offers, and an explicit client list holds at most 62 (MAX_SIGALGS and
+# TLS_MAX_SIGALGCNT in OpenSSL's ssl/t1_lib.c). While all algorithms fit, the
+# client offers its default list. With more, it offers OpenSSL's own algorithms
+# and a chunk of the provider's, so that the server still chooses among many.
+MAX_SIGALGS = 128
+MAX_CLIENT_SIGALGS = 62
+
+@functools.lru_cache(maxsize=None)
+def tls_sigalgs(ossl, config=None):
+    """TLS signature algorithms available to a client, in the order it offers
+    them by default; with config, using that OpenSSL configuration."""
+    env = os.environ if config is None else dict(os.environ, OPENSSL_CONF=config)
+    result = subprocess.run([ossl, 'list', '-tls-signature-algorithms'],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
+    lines = result.stdout.decode('utf-8').splitlines()
+    if result.returncode != 0 or not lines:
+        return ()
+    return tuple(sigalg for sigalg in lines[0].split(':') if sigalg)
+
+def sigalgs_args(ossl, sig_alg):
+    """s_client arguments offering sig_alg to an OpenSSL server"""
+    all_sigalgs = tls_sigalgs(ossl)
+    # Without the provider configuration, only OpenSSL's own remain
+    ossl_sigalgs = tls_sigalgs(ossl, os.devnull)
+    provider_sigalgs = [sigalg for sigalg in all_sigalgs if sigalg not in ossl_sigalgs]
+    # OpenSSL's own come first in the default list
+    if len(all_sigalgs) <= MAX_SIGALGS or sig_alg not in provider_sigalgs:
+        return []
+    room = MAX_CLIENT_SIGALGS - len(ossl_sigalgs)
+    assert room > 0, "No room for provider signature algorithms in a client list"
+    first = provider_sigalgs.index(sig_alg) // room * room
+    return ['-sigalgs', ':'.join(ossl_sigalgs + tuple(provider_sigalgs[first:first + room]))]
 
 def all_pq_groups(first = 0):
     ag = ""
@@ -142,7 +177,7 @@ def start_server(ossl, test_artifacts_dir, sig_alg, worker_id, first):
     # if the server is responsive.
     server_start_attempt = 1
     while server_start_attempt <= SERVER_START_ATTEMPTS:
-        result = subprocess.run([ossl, 's_client', '-connect', 'localhost:{}'.format(server_port)],
+        result = subprocess.run([ossl, 's_client', *sigalgs_args(ossl, sig_alg), '-connect', 'localhost:{}'.format(server_port)],
                                 input='Q'.encode(),
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT)

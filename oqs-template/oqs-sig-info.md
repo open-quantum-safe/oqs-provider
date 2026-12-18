@@ -151,8 +151,8 @@
 | qruov5q31l3shake **hybrid with** p521          | NIST Round 3                              | 3            |                    5 | -            | 1.3.9999.15.10.4             |
 | qruov5q31l3aes                                 | NIST Round 3                              | 3            |                    5 | -            | 1.3.9999.15.25.3             |
 | qruov5q31l3aes **hybrid with** p521            | NIST Round 3                              | 3            |                    5 | -            | 1.3.9999.15.25.4             |
-| qruov5q31l10shake                              | NIST Round 3                              | 3            |                    5 | 0xfe1f       | 1.3.6.1.4.1.22554.2.17.11.3  |
-| qruov5q31l10shake **hybrid with** p521         | NIST Round 3                              | 3            |                    5 | 0xfe20       | 1.3.9999.15.11.4             |
+| qruov5q31l10shake                              | NIST Round 3                              | 3            |                    5 | -            | 1.3.6.1.4.1.22554.2.17.11.3  |
+| qruov5q31l10shake **hybrid with** p521         | NIST Round 3                              | 3            |                    5 | -            | 1.3.9999.15.11.4             |
 | qruov5q31l10aes                                | NIST Round 3                              | 3            |                    5 | -            | 1.3.9999.15.26.3             |
 | qruov5q31l10aes **hybrid with** p521           | NIST Round 3                              | 3            |                    5 | -            | 1.3.9999.15.26.4             |
 | qruov5q7l10shake                               | NIST Round 3                              | 3            |                    5 | -            | 1.3.6.1.4.1.22554.2.17.12.3  |

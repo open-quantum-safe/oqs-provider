@@ -1995,7 +1995,10 @@ sigs:
     # PRG sets: 1.3.6.1.4.1.22554.2.17.<1..15>.3 (leaves 1..12 = round-2 (q, L, v, m) sets, 13..15 =
     # the new q=127, L=10 sets). BC has no OIDs for the AES PRG sets: they take OQS arc leaves
     # 1.3.9999.15.<BC leaf + 15>.3. All hybrids: OQS arc 1.3.9999.15.<leaf>.4.
-    # All sets fit TLS 1.3; the SHAKE q=31, L=10 set of each level is enabled.
+    # The SHAKE q=31, L=10 set of each level is enabled. Sets with public keys
+    # above about 50 KB have enable_tls: false: with a CA certificate, their
+    # chain exceeds the 100 KiB an OpenSSL client accepts by default
+    # (SSL_MAX_CERT_LIST_DEFAULT).
     family: 'QR-UOV'
     variants:
       -
@@ -2086,7 +2089,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_3q127L3shake'
         oid: '1.3.6.1.4.1.22554.2.17.5.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p384',
                     'pretty_name': 'ECDSA p384',
                     'oid': '1.3.9999.15.5.4'}]
@@ -2096,7 +2099,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_3q127L3aes'
         oid: '1.3.9999.15.20.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p384',
                     'pretty_name': 'ECDSA p384',
                     'oid': '1.3.9999.15.20.4'}]
@@ -2106,7 +2109,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_3q31L3shake'
         oid: '1.3.6.1.4.1.22554.2.17.6.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p384',
                     'pretty_name': 'ECDSA p384',
                     'oid': '1.3.9999.15.6.4'}]
@@ -2116,7 +2119,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_3q31L3aes'
         oid: '1.3.9999.15.21.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p384',
                     'pretty_name': 'ECDSA p384',
                     'oid': '1.3.9999.15.21.4'}]
@@ -2148,7 +2151,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_3q7L10shake'
         oid: '1.3.6.1.4.1.22554.2.17.8.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p384',
                     'pretty_name': 'ECDSA p384',
                     'oid': '1.3.9999.15.8.4'}]
@@ -2158,7 +2161,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_3q7L10aes'
         oid: '1.3.9999.15.23.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p384',
                     'pretty_name': 'ECDSA p384',
                     'oid': '1.3.9999.15.23.4'}]
@@ -2168,7 +2171,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q127L3shake'
         oid: '1.3.6.1.4.1.22554.2.17.9.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.9.4'}]
@@ -2178,7 +2181,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q127L3aes'
         oid: '1.3.9999.15.24.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.24.4'}]
@@ -2188,7 +2191,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q31L3shake'
         oid: '1.3.6.1.4.1.22554.2.17.10.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.10.4'}]
@@ -2198,7 +2201,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q31L3aes'
         oid: '1.3.9999.15.25.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.25.4'}]
@@ -2207,20 +2210,18 @@ sigs:
         pretty_name: 'QRUOV-5q31L10-shake'
         oqs_meth: 'OQS_SIG_alg_qruov_5q31L10shake'
         oid: '1.3.6.1.4.1.22554.2.17.11.3'
-        code_point: '0xfe1f'
         enable: true
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
-                    'oid': '1.3.9999.15.11.4',
-                    'code_point': '0xfe20'}]
+                    'oid': '1.3.9999.15.11.4'}]
       -
         name: 'qruov5q31l10aes'
         pretty_name: 'QRUOV-5q31L10-aes'
         oqs_meth: 'OQS_SIG_alg_qruov_5q31L10aes'
         oid: '1.3.9999.15.26.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.26.4'}]
@@ -2230,7 +2231,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q7L10shake'
         oid: '1.3.6.1.4.1.22554.2.17.12.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.12.4'}]
@@ -2240,7 +2241,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q7L10aes'
         oid: '1.3.9999.15.27.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.27.4'}]
@@ -2290,7 +2291,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q127L10shake'
         oid: '1.3.6.1.4.1.22554.2.17.15.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.15.4'}]
@@ -2300,7 +2301,7 @@ sigs:
         oqs_meth: 'OQS_SIG_alg_qruov_5q127L10aes'
         oid: '1.3.9999.15.30.3'
         enable: false
-        enable_tls: true
+        enable_tls: false
         mix_with: [{'name': 'p521',
                     'pretty_name': 'ECDSA p521',
                     'oid': '1.3.9999.15.30.4'}]

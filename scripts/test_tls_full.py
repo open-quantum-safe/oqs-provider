@@ -34,6 +34,7 @@ def server1(ossl, ossl_config, test_artifacts_dir, request, worker_id):
 def test_sig_kem_pair_first_half(ossl, server0, test_artifacts_dir, kex_name, worker_id):
     client_output = common.run_subprocess([ossl, 's_client',
                                                   '-groups', kex_name,
+                                                  *common.sigalgs_args(ossl, server0[0]),
                                                   '-CAfile', os.path.join(test_artifacts_dir, '{}_{}_CA.crt'.format(worker_id, server0[0])),
                                                   '-verify_return_error',
                                                   '-connect', 'localhost:{}'.format(server0[1])],
@@ -46,6 +47,7 @@ def test_sig_kem_pair_first_half(ossl, server0, test_artifacts_dir, kex_name, wo
 def test_sig_kem_pair_second_half(ossl, server1, test_artifacts_dir, kex_name, worker_id):
     client_output = common.run_subprocess([ossl, 's_client',
                                                   '-groups', kex_name,
+                                                  *common.sigalgs_args(ossl, server1[0]),
                                                   '-CAfile', os.path.join(test_artifacts_dir, '{}_{}_CA.crt'.format(worker_id, server1[0])),
                                                   '-verify_return_error',
                                                   '-connect', 'localhost:{}'.format(server1[1])],

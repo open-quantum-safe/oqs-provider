@@ -168,8 +168,6 @@ Also available is an environment-variable driven mechanism to disable operation 
 | p256_qruov1q31l10shake | 0xfe1c |Yes| OQS_CODEPOINT_P256_QRUOV1Q31L10SHAKE
 | qruov3q31l10shake | 0xfe1d |Yes| OQS_CODEPOINT_QRUOV3Q31L10SHAKE
 | p384_qruov3q31l10shake | 0xfe1e |Yes| OQS_CODEPOINT_P384_QRUOV3Q31L10SHAKE
-| qruov5q31l10shake | 0xfe1f |Yes| OQS_CODEPOINT_QRUOV5Q31L10SHAKE
-| p521_qruov5q31l10shake | 0xfe20 |Yes| OQS_CODEPOINT_P521_QRUOV5Q31L10SHAKE
 <!--- OQS_TEMPLATE_FRAGMENT_IDS_END -->
 
 Changing code points

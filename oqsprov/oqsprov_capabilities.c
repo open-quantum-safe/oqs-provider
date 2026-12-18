@@ -352,7 +352,6 @@ static OQS_SIGALG_CONSTANTS oqs_sigalg_list[] = {
     {0xfe19, 256, TLS1_3_VERSION, 0}, {0xfe1a, 256, TLS1_3_VERSION, 0},
     {0xfe1b, 128, TLS1_3_VERSION, 0}, {0xfe1c, 128, TLS1_3_VERSION, 0},
     {0xfe1d, 192, TLS1_3_VERSION, 0}, {0xfe1e, 192, TLS1_3_VERSION, 0},
-    {0xfe1f, 256, TLS1_3_VERSION, 0}, {0xfe20, 256, TLS1_3_VERSION, 0},
     ///// OQS_TEMPLATE_FRAGMENT_SIGALG_ASSIGNMENTS_END
 };
 
@@ -770,12 +769,6 @@ int oqs_patch_codepoints() {
     if (getenv("OQS_CODEPOINT_P384_QRUOV3Q31L10SHAKE"))
         oqs_sigalg_list[87].code_point =
             atoi(getenv("OQS_CODEPOINT_P384_QRUOV3Q31L10SHAKE"));
-    if (getenv("OQS_CODEPOINT_QRUOV5Q31L10SHAKE"))
-        oqs_sigalg_list[88].code_point =
-            atoi(getenv("OQS_CODEPOINT_QRUOV5Q31L10SHAKE"));
-    if (getenv("OQS_CODEPOINT_P521_QRUOV5Q31L10SHAKE"))
-        oqs_sigalg_list[89].code_point =
-            atoi(getenv("OQS_CODEPOINT_P521_QRUOV5Q31L10SHAKE"));
     ///// OQS_TEMPLATE_FRAGMENT_CODEPOINT_PATCHING_END
     return 1;
 }
@@ -1066,12 +1059,6 @@ static const OSSL_PARAM oqs_param_sigalg_list[][12] = {
                      "1.3.6.1.4.1.22554.2.17.7.3", 86),
     OQS_SIGALG_ENTRY(p384_qruov3q31l10shake, p384_qruov3q31l10shake,
                      p384_qruov3q31l10shake, "1.3.9999.15.7.4", 87),
-#endif
-#ifdef OQS_ENABLE_SIG_qruov_5q31L10shake
-    OQS_SIGALG_ENTRY(qruov5q31l10shake, qruov5q31l10shake, qruov5q31l10shake,
-                     "1.3.6.1.4.1.22554.2.17.11.3", 88),
-    OQS_SIGALG_ENTRY(p521_qruov5q31l10shake, p521_qruov5q31l10shake,
-                     p521_qruov5q31l10shake, "1.3.9999.15.11.4", 89),
 #endif
     ///// OQS_TEMPLATE_FRAGMENT_SIGALG_NAMES_END
 };

@@ -20,7 +20,7 @@ fi
 
 if [ -d oqs-template ]; then
     # Activate all algorithms
-    sed -i "s/enable\: false/enable\: true/g" oqs-template/generate.yml
+    python3 scripts/enable-all-algorithms.py
     python3 oqs-template/generate.py
     ./scripts/fullbuild.sh
     ./scripts/runtests.sh -V

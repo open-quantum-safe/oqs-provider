@@ -123,25 +123,31 @@ jobs:
 #          - arch: win32
 #            oqsconfig: -DOQS_ALGS_ENABLED=STD
 #            osslconfig: --strict-warnings no-fips enable-quic
+        # Same naming as in weekly_tests.yml, which caches the same build
+        openssl-branch: [master]
     runs-on: ${{matrix.os}}
     needs: [coding_style_tests]
     steps:
+      # The key must not be a prefix of another cache key using c:\openssl32
+      # (see weekly_tests.yml): actions/cache would restore that entry as a
+      # partial match.
       - name: Restore OpenSSL32 cache
         id: cache-openssl32
         uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8 # v6.0.0
         with:
           path: c:\openssl32
-          key: ${{ runner.os }}-msvcopenssl32
+          key: ${{ runner.os }}-msvcopenssl32-${{ matrix.openssl-branch }}
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
-      - name: Checkout OpenSSL master
+      - name: Checkout OpenSSL ${{ matrix.openssl-branch }}
         if: steps.cache-openssl32.outputs.cache-hit != 'true'
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
           set-safe-directory: true
           repository: openssl/openssl
+          ref: ${{ matrix.openssl-branch }}
           path: openssl
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
@@ -208,7 +214,7 @@ jobs:
         with:
           path: |
             c:\openssl32
-          key: ${{ runner.os }}-msvcopenssl32
+          key: ${{ runner.os }}-msvcopenssl32-${{ matrix.openssl-branch }}
       - name: build oqs-provider
         run: |
           cmake -GNinja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER="cl" -DCMAKE_C_FLAGS="/wd5105" -DOPENSSL_ROOT_DIR="c:\openssl32" -Dliboqs_DIR="c:\liboqs\lib\cmake\liboqs" -S . -B _build

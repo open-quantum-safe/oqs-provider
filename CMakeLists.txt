@@ -26,6 +26,17 @@ else()
   set(OQS_ADDL_SOCKET_LIBS "")
 endif()
 
+option(USE_COVERAGE "Instrument the build for gcov code coverage" OFF)
+if(USE_COVERAGE)
+    if(MSVC)
+        message(FATAL_ERROR "USE_COVERAGE requires GCC or Clang.")
+    endif()
+    message(STATUS "Build is instrumented for code coverage")
+    # Atomic counters keep hit counts exact when tests load the provider
+    # from several threads at once.
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} --coverage -fprofile-update=atomic")
+endif()
+
 option(OQS_KEM_ENCODERS "Provide encoders (and decoders) for KEM algorithms " OFF)
 if(${OQS_KEM_ENCODERS})
     message(STATUS "Build provides support for encoding KEMs")

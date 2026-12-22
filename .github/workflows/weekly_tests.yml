@@ -34,8 +34,10 @@ jobs:
       - name: Resolve upstream commits for cache keys
         id: refs
         run: |
-          echo "ossl=$(git ls-remote https://github.com/openssl/openssl.git ${{ matrix.ossl-branch }} | cut -f1)" >> "$GITHUB_OUTPUT"
-          echo "liboqs=$(git ls-remote https://github.com/open-quantum-safe/liboqs.git main | cut -f1)" >> "$GITHUB_OUTPUT"
+          # Full ref names: a bare name matches every ref ending in it
+          # (e.g. refs/heads/<x>/master too), giving several lines.
+          echo "ossl=$(git ls-remote https://github.com/openssl/openssl.git "refs/heads/${{ matrix.ossl-branch }}" "refs/tags/${{ matrix.ossl-branch }}" | cut -f1)" >> "$GITHUB_OUTPUT"
+          echo "liboqs=$(git ls-remote https://github.com/open-quantum-safe/liboqs.git refs/heads/main | cut -f1)" >> "$GITHUB_OUTPUT"
       - name: Retrieve OpenSSL from cache
         id: cache-openssl
         uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8 # v6.0.0

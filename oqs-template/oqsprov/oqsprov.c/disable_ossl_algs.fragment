@@ -1,7 +1,7 @@
 {% for sig in config.sigs %}
   {% for variant in sig.variants %}
     {% if variant.openssl_version is defined %}
-    if (strcmp("{{ variant.openssl_version }}", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, {{ variant.openssl_version | replace('.', ', ') }})) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "{{ variant.name }}");
     }
@@ -11,7 +11,7 @@
 
 {% for kem in config.kems %}
   {% if kem.openssl_version is defined %}
-    if (strcmp("{{ kem.openssl_version }}", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, {{ kem.openssl_version | replace('.', ', ') }})) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "{{ kem.name_group }}");
     }
@@ -20,7 +20,7 @@
   {% if kem.extra_nids is defined and kem.extra_nids.current is defined %}
     {% for hybrid in kem.extra_nids.current %}
       {% if hybrid.openssl_version is defined %}
-    if (strcmp("{{ hybrid.openssl_version }}", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, {{ hybrid.openssl_version | replace('.', ', ') }})) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "{{ hybrid.standard_name }}");
     }

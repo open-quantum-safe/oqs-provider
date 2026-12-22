@@ -1662,6 +1662,17 @@ static int algname_strcmp(const char *const *a, const char *const *b) {
     return strcmp(*a, *b);
 }
 
+static int oqs_osslcore_version_at_least(unsigned int osslversion[3],
+                                         unsigned int min_major,
+                                         unsigned int min_minor,
+                                         unsigned int min_patch) {
+    if (osslversion[0] != min_major)
+        return osslversion[0] > min_major;
+    if (osslversion[1] != min_minor)
+        return osslversion[1] > min_minor;
+    return osslversion[2] >= min_patch;
+}
+
 static int oqs_oid_registered(const char *oid, const char *sn) {
     int nid = OBJ_txt2nid(oid);
 
@@ -1688,6 +1699,7 @@ int OQS_PROVIDER_ENTRYPOINT_NAME(const OSSL_CORE_HANDLE *handle,
     int i, rc = 0, patched, counted = 0, nid, nid_ok;
     STACK_OF(OPENSSL_STRING) *disabled = NULL, *failed = NULL;
     char *opensslv;
+    unsigned int coreversion[3];
     const char *ossl_versionp = NULL;
     OSSL_PARAM version_request[] = {{"openssl-version", OSSL_PARAM_UTF8_PTR,
                                      &opensslv, sizeof(&opensslv), 0},
@@ -1740,7 +1752,10 @@ int OQS_PROVIDER_ENTRYPOINT_NAME(const OSSL_CORE_HANDLE *handle,
     if (c_get_params(handle, version_request)) {
         ossl_versionp = *(void **)version_request[0].data;
     }
-    if (ossl_versionp == NULL)
+    // make sure we get a correctly parseable version string
+    if (ossl_versionp == NULL ||
+        sscanf(ossl_versionp, "%u.%u.%u", &coreversion[0], &coreversion[1],
+               &coreversion[2]) != 3)
         goto end_init;
 
     if (!CRYPTO_THREAD_write_lock(rt_lock))
@@ -1763,112 +1778,112 @@ int OQS_PROVIDER_ENTRYPOINT_NAME(const OSSL_CORE_HANDLE *handle,
 
     ///// OQS_TEMPLATE_FRAGMENT_DISABLE_OSSL_ALGS_START
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "mldsa44");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "mldsa65");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "mldsa87");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsasha2128s");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsasha2128f");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsasha2192s");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsasha2192f");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsasha2256s");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsasha2256f");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsashake128s");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsashake128f");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsashake192s");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsashake192f");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsashake256s");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "slhdsashake256f");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "mlkem512");
     }
 
-    if (strcmp("4.0.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 4, 0, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "SecP256r1MLKEM512");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "mlkem768");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "X25519MLKEM768");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "SecP256r1MLKEM768");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "mlkem1024");
     }
 
-    if (strcmp("3.5.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 5, 0)) {
         rt_algo_filter_enabled = 1;
         sk_OPENSSL_STRING_push(rt_disabled_algs, "SecP384r1MLKEM1024");
     }
@@ -2010,7 +2025,7 @@ int OQS_PROVIDER_ENTRYPOINT_NAME(const OSSL_CORE_HANDLE *handle,
         sk_OPENSSL_STRING_push(rt_disabled_algs,
                                sk_OPENSSL_STRING_value(failed, i));
     // OpenSSL 3.4.0 onwards includes sign/verify message API
-    if (strcmp("3.4.0", ossl_versionp) <= 0) {
+    if (oqs_osslcore_version_at_least(coreversion, 3, 4, 0)) {
         oqs_sig_activate_message_api();
     }
     CRYPTO_THREAD_unlock(rt_lock);

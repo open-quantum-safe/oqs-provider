@@ -21,6 +21,10 @@ This is version 0.13.0 of oqs-provider which continues from the earlier 0.12.0 r
 * UOV has been updated from NIST Round 2 to Round 3. Round 3 changed parameters, so interoperability with Round 2 code is not given. Therefore, all UOV variants have new OIDs. The TLS code points have also changed. UOV keys and certificates created with earlier versions cannot be used any more ([#877](https://github.com/open-quantum-safe/oqs-provider/pull/877)).
 * Testing now follows the [OpenSSL release support schedule](https://openssl-library.org/roadmap/). `oqsprovider` is only tested with OpenSSL releases that the OpenSSL project still supports: currently 3.5 (LTS), 4.0 and 4.1, plus `master`. OpenSSL 3.0 (Ubuntu 22.04 CI images) and 3.4 are no longer tested, and using `oqsprovider` with unsupported OpenSSL versions is strongly discouraged. Consequently, the `oqsprovider` implementations of algorithms that OpenSSL implements natively (e.g. ML-KEM, ML-DSA, SLH-DSA), which are only active with OpenSSL < 3.5, are no longer tested ([#880](https://github.com/open-quantum-safe/oqs-provider/pull/880)).
 
+### Deprecation notices
+
+* Following OpenSSL's support policy, oqsprovider 0.14.0 will require OpenSSL 3.5 or later (#898). On all these versions, the OpenSSL default provider serves ML-KEM, ML-DSA and SLH-DSA, and the hybrid TLS groups X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024, under the same names and identifiers. oqsprovider already leaves them to the default provider there, so 0.14.0 will remove them. Other hybrids built on these algorithms, such as p384_mlkem768, are not part of this notice.
+
 Previous Release Notes
 ======================
 

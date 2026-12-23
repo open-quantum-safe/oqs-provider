@@ -94,7 +94,7 @@ static int test_sig_dupctx_alloc_failures(const char *algname) {
     params[1] = OSSL_PARAM_construct_end();
     T(EVP_PKEY_CTX_get_params(pctx, params) == 1);
 
-#if (OPENSSL_VERSION_PREREQ(3, 2) && defined(OQS_VERSION_MINOR) &&             \
+#if (defined(OQS_VERSION_MINOR) &&                                             \
      (OQS_VERSION_MAJOR > 0 || OQS_VERSION_MINOR >= 14))
     if (does_signature_algorithm_support_ctx_str(algname)) {
         const char ctx_str[] = "test-context";
@@ -168,7 +168,7 @@ int main(int argc, char *argv[]) {
         if (alg_is_enabled(name) &&
             (!is_signature_algorithm_hybrid(name) || has_default)) {
             int has_ctx = 0;
-#if (OPENSSL_VERSION_PREREQ(3, 2) && defined(OQS_VERSION_MINOR) &&             \
+#if (defined(OQS_VERSION_MINOR) &&                                             \
      (OQS_VERSION_MAJOR > 0 || OQS_VERSION_MINOR >= 14))
             has_ctx = does_signature_algorithm_support_ctx_str(name);
 #endif

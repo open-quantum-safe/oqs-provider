@@ -1,8 +1,8 @@
 #!/bin/bash
 # Exercise openssl pkeyutl -encap/-decap against an oqsprovider KEM.
-# Requires OpenSSL >= 3.4 and a build with OQS_KEM_ENCODERS=ON plus a KEM
-# that has a registered OID (file-based keys). Skips cleanly (exit 0) when
-# those prerequisites are missing.
+# Requires a build with OQS_KEM_ENCODERS=ON plus a KEM that has a
+# registered OID (file-based keys). Skips cleanly (exit 0) when those
+# prerequisites are missing.
 #
 # Optional arg: KEM algorithm name (default: first usable oqsprovider KEM).
 
@@ -16,23 +16,6 @@ fi
 # Set OSX DYLD_LIBRARY_PATH if not already externally set
 if [ -z "$DYLD_LIBRARY_PATH" ]; then
     export DYLD_LIBRARY_PATH=$LD_LIBRARY_PATH
-fi
-
-# Parse OpenSSL major.minor from "OpenSSL 3.4.0 ..." / "OpenSSL 3.6.5 ..."
-ossl_ver=$("$OPENSSL_APP" version | awk '{print $2}')
-ossl_major=${ossl_ver%%.*}
-ossl_rest=${ossl_ver#*.}
-ossl_minor=${ossl_rest%%.*}
-ossl_minor=${ossl_minor%%[^0-9]*}
-
-if [ -z "$ossl_major" ] || [ -z "$ossl_minor" ]; then
-    echo "Could not parse OpenSSL version from: $ossl_ver — skipping pkeyutl encap/decap test."
-    exit 0
-fi
-
-if [ "$ossl_major" -lt 3 ] || { [ "$ossl_major" -eq 3 ] && [ "$ossl_minor" -lt 4 ]; }; then
-    echo "OpenSSL $ossl_ver < 3.4 — skipping pkeyutl -encap/-decap test."
-    exit 0
 fi
 
 mkdir -p tmp
@@ -76,7 +59,7 @@ if [ -z "$ALG" ]; then
     exit 0
 fi
 
-echo "Testing pkeyutl -encap/-decap for KEM algorithm: $ALG (OpenSSL $ossl_ver)"
+echo "Testing pkeyutl -encap/-decap for KEM algorithm: $ALG"
 
 "$OPENSSL_APP" genpkey -algorithm "$ALG" -out "$WORKDIR/priv.pem"
 "$OPENSSL_APP" pkey -in "$WORKDIR/priv.pem" -pubout -out "$WORKDIR/pub.pem"

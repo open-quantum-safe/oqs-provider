@@ -25,13 +25,6 @@ if [ -z "$DYLD_LIBRARY_PATH" ]; then
     export DYLD_LIBRARY_PATH=$LD_LIBRARY_PATH
 fi
 
-openssl_version=$($OPENSSL_APP version)
-
-if [[ "$openssl_version" == "OpenSSL 3.0."* ]]; then
-        echo "Skipping CMS test for OpenSSL 3.0"
-        exit 0
-fi
-
 # Assumes certgen has been run before: Quick check for CMS file:
 
 if [ -f tmp/signedfile.cms ]; then

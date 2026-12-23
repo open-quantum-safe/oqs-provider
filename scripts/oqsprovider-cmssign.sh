@@ -45,13 +45,6 @@ else
    exit -1
 fi
 
-openssl_version=$($OPENSSL_APP version)
-
-if [[ "$openssl_version" == "OpenSSL 3.0."* ]]; then
-	echo "Skipping CMS test for OpenSSL 3.0: Support only starting with 3.2"
-	exit 0
-fi
-
 # dgst test:
 $OPENSSL_APP x509 -in tmp/$1_srv.crt -pubkey -noout > tmp/$1_srv.pubkey && $OPENSSL_APP cms -in tmp/inputfile -sign -signer tmp/$1_srv.crt -inkey tmp/$1_srv.key -nodetach -outform pem -binary -out tmp/signedfile.cms -md $DGSTNAME && $OPENSSL_APP dgst -sign tmp/$1_srv.key -out tmp/dgstsignfile tmp/inputfile
 

@@ -96,8 +96,7 @@ static void survey(const char *modulename, const char *cnf, counts *c) {
     // now add counts of TLS-GROUP algs
     count_caps(prov, "TLS-GROUP", OSSL_CAPABILITY_TLS_GROUP_ALG, c, NOPS);
 #ifdef OSSL_CAPABILITY_TLS_SIGALG_NAME
-    // now add counts of TLS-SIGALG algs (only since OpenSSL 3.2 when the define
-    // was introduced)
+    // now add counts of TLS-SIGALG algs
     count_caps(prov, "TLS-SIGALG", OSSL_CAPABILITY_TLS_SIGALG_NAME, c,
                NOPS + 1);
 #endif

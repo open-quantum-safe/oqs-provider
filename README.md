@@ -2,14 +2,14 @@
 [![GitHub actions](https://github.com/open-quantum-safe/oqs-provider/actions/workflows/windows.yml/badge.svg)](https://github.com/open-quantum-safe/oqs-provider/actions/workflows/windows.yml)
 [![GitHub actions](https://github.com/open-quantum-safe/oqs-provider/actions/workflows/macos.yml/badge.svg)](https://github.com/open-quantum-safe/oqs-provider/actions/workflows/macos.yml)
 
-oqsprovider - Open Quantum Safe provider for OpenSSL (>=v3)
-===========================================================
+oqsprovider - Open Quantum Safe provider for OpenSSL (>= 3.5)
+=============================================================
 
 Purpose
 -------
 
 This repository contains code to enable quantum-safe cryptography (QSC)
-in a standard OpenSSL (>v1.1) distribution by way of implementing a single
+in a standard OpenSSL (>= 3.5) distribution by way of implementing a single
 shared library, the OQS
 [provider](https://www.openssl.org/docs/manmaster/man7/provider.html).
 
@@ -102,9 +102,7 @@ avoidance of doubt, the cryptographic logic for these standardized PQ algorithms
 in the hybrid case is delivered by `liboqs`, not by OpenSSL's default provider.
 
 The `oqsprovider` implementations of these disabled standardized PQ algorithms
-are therefore only active in OpenSSL versions `< 3.5`.
-These versions are no longer supported by the OpenSSL project, and accordingly
-`oqsprovider` is no longer tested with them (see
+are therefore never active on a supported OpenSSL version (see
 [Note on OpenSSL versions](#note-on-openssl-versions)).
 
 > [!NOTE]
@@ -146,7 +144,7 @@ in [CONFIGURE.md](CONFIGURE.md).
 ## Pre-requisites
 
 To be able to build `oqsprovider`, OpenSSL and liboqs need to be installed.
-The OpenSSL version should be one still supported by the OpenSSL project, see
+OpenSSL must be 3.5 or later, see
 [Note on OpenSSL versions](#note-on-openssl-versions).
 It's not important where they are installed, just that they are. If installed
 in non-standard locations, these must be provided when running `cmake` via
@@ -165,14 +163,12 @@ Usage of `oqsprovider` is documented in the separate [USAGE.md](USAGE.md) file.
 Note on OpenSSL versions
 ------------------------
 
-`oqsprovider` originally has been designed and written to ensure building
-and operating on all versions of OpenSSL supporting the provider concept,
-i.e., all versions >= 3.0.
-
-Independently, OpenSSL is following a support mode and [published release schedule](https://openssl-library.org/roadmap/)
-that this project also heeds. Accordingly, testing of this project
-on unsupported OpenSSL versions does not occur any more and we strongly
-discourage use of oqsprovider on such unsupported OpenSSL versions.
+`oqsprovider` supports the OpenSSL versions that the OpenSSL project itself
+still supports according to its [release strategy](https://openssl-library.org/policies/releasestrat/)
+and [published release schedule](https://openssl-library.org/roadmap/).
+The oldest of these, and therefore the minimum required to build
+`oqsprovider`, is currently 3.5 (LTS). OpenSSL versions no longer supported
+by the OpenSSL project are not supported by `oqsprovider` either.
 
 ## 3.5 and greater
 
@@ -184,10 +180,7 @@ and non-functionally (e.g., code quality) is not at par with the implementations
 for these algorithms. Therefore, as described in
 [Using with OpenSSL >= 3.5](#using-with-openssl--35), any algorithm whose
 component is standardized and implemented in OpenSSL is disabled at runtime upon
-detection of it being available in `openssl`. The same algorithms conceptually
-should continue to work even using the same `oqsprovider` binary in
-OpenSSL installations with a version older than 3.5 though this is no longer
-asserted by testing.
+detection of it being available in `openssl`.
 
 This limitation might be resolved by implementing https://github.com/open-quantum-safe/oqs-provider/discussions/625.
 given sufficient interest. Contributions very welcome.

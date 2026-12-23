@@ -70,15 +70,9 @@ TLS operations; this [can be changed by modifying the
 "enabled" flags and setting the code points to `'auto'` in the main algorithm configuration file](CONFIGURE.md#pre-build-configuration). The above algorithms that ARE denoted with "\*\*" ARE NOT enabled; this cannot be changed 
 as these algorithms are incompatible with with [RFC 8446](https://datatracker.ietf.org/doc/html/rfc8446).
 
-Some signature algorithms usable in TLS have certificates larger than the
-100 KiB of certificate chain OpenSSL accepts from a peer by default
-(`SSL_MAX_CERT_LIST_DEFAULT`). An application can raise this limit with
-[`SSL_CTX_set_max_cert_list()`](https://docs.openssl.org/master/man3/SSL_CTX_set_max_cert_list/);
-the `openssl s_client` and `s_server` commands have no option for it. This
-concerns the following QR-UOV sets, in their `shake` and `aes` versions and
-their hybrids: `qruov3q127l3`, `qruov3q31l3`, `qruov3q7l10`, `qruov5q31l10` and
-`qruov5q127l10` once a CA certificate is part of the chain, and `qruov5q127l3`,
-`qruov5q31l3` and `qruov5q7l10` even with a single certificate.
+By default, OpenSSL rejects a peer's certificate message larger than 100 KiB (`SSL_MAX_CERT_LIST_DEFAULT`). Algorithms with large public keys or signatures can exceed this, some with a single certificate, others only once 
+intermediate or CA certificates are sent as well. This is an OpenSSL default, not a TLS limit: the receiving application can raise it with `SSL_CTX_set_max_cert_list()`. The openssl `s_client` and `s_server` commands have no 
+option for it.
 
 In order to support parallel use of classic and quantum-safe cryptography 
 this provider also provides different hybrid algorithms, combining classic

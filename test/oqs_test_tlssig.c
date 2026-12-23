@@ -178,6 +178,10 @@ static int test_oqs_tlssig(const char *sig_name, int dtls_flag) {
         goto err;
     }
 
+    /* Certificates of some algorithms, e.g. QR-UOV, exceed the certificate
+       chain size OpenSSL accepts from a peer by default */
+    SSL_set_max_cert_list(clientssl, 10 * SSL_MAX_CERT_LIST_DEFAULT);
+
     if (ossl_sigalgs_num + oqs_sigalgs_num > MAX_SIGALGS) {
         char *sigalgs = sigalgs_chunk(sig_name);
 

@@ -18,9 +18,9 @@ signatures_oqs = [
     'ecdsap256', 'rsa3072',
 ##### OQS_TEMPLATE_FRAGMENT_SIG_ALGS_START
     # post-quantum signatures
-    'mldsa44','mldsa65','mldsa87','falcon512','falconpadded512','falcon1024','falconpadded1024','mayo1','mayo2','mayo3','mayo5','crossrsdp128balanced','ov_ip_pkc','ov_ip_pkc_skc','snova1k','snova1b','snova1s','snova3k','snova3b','snova3s','snova5k','snova5b','snova5s','slhdsasha2128s','slhdsasha2128f','slhdsasha2192s','slhdsasha2192f','slhdsasha2256s','slhdsasha2256f','slhdsashake128s','slhdsashake128f','slhdsashake192s','slhdsashake192f','slhdsashake256s','slhdsashake256f','mqom3cat1gf16fastct','mqom3cat3gf16fastct','mqom3cat5gf16fastct','faest128f','faest192f','faest256f','sdith3l1gf2fast','sdith3l3gf2fast','sdith3l5gf2fast','sqisignp3243','sqisignp50027','sqisignp66417','qruov1q31l10shake','qruov3q31l10shake',
+    'mldsa44','mldsa65','mldsa87','falcon512','falconpadded512','falcon1024','falconpadded1024','mayo1','mayo2','mayo3','mayo5','crossrsdp128balanced','ov_ip_pkc','ov_ip_pkc_skc','snova1k','snova1b','snova1s','snova3k','snova3b','snova3s','snova5k','snova5b','snova5s','slhdsasha2128s','slhdsasha2128f','slhdsasha2192s','slhdsasha2192f','slhdsasha2256s','slhdsasha2256f','slhdsashake128s','slhdsashake128f','slhdsashake192s','slhdsashake192f','slhdsashake256s','slhdsashake256f','mqom3cat1gf16fastct','mqom3cat3gf16fastct','mqom3cat5gf16fastct','faest128f','faest192f','faest256f','sdith3l1gf2fast','sdith3l3gf2fast','sdith3l5gf2fast','sqisignp3243','sqisignp50027','sqisignp66417','qruov1q31l10shake','qruov3q31l10shake','qruov5q31l10shake',
     # post-quantum + classical signatures
-    'p256_mldsa44','rsa3072_mldsa44','p384_mldsa65','p521_mldsa87','p256_falcon512','rsa3072_falcon512','p256_falconpadded512','rsa3072_falconpadded512','p521_falcon1024','p521_falconpadded1024','p256_mayo1','p256_mayo2','p384_mayo3','p521_mayo5','p256_ov_ip_pkc','p256_ov_ip_pkc_skc','p256_snova1k','p256_snova1b','p256_snova1s','p384_snova3k','p384_snova3b','p384_snova3s','p521_snova5k','p521_snova5b','p521_snova5s','p256_mqom3cat1gf16fastct','p384_mqom3cat3gf16fastct','p521_mqom3cat5gf16fastct','p256_faest128f','p384_faest192f','p521_faest256f','p256_sdith3l1gf2fast','p384_sdith3l3gf2fast','p521_sdith3l5gf2fast','p256_sqisignp3243','p384_sqisignp50027','p521_sqisignp66417','p256_qruov1q31l10shake','p384_qruov3q31l10shake',
+    'p256_mldsa44','rsa3072_mldsa44','p384_mldsa65','p521_mldsa87','p256_falcon512','rsa3072_falcon512','p256_falconpadded512','rsa3072_falconpadded512','p521_falcon1024','p521_falconpadded1024','p256_mayo1','p256_mayo2','p384_mayo3','p521_mayo5','p256_ov_ip_pkc','p256_ov_ip_pkc_skc','p256_snova1k','p256_snova1b','p256_snova1s','p384_snova3k','p384_snova3b','p384_snova3s','p521_snova5k','p521_snova5b','p521_snova5s','p256_mqom3cat1gf16fastct','p384_mqom3cat3gf16fastct','p521_mqom3cat5gf16fastct','p256_faest128f','p384_faest192f','p521_faest256f','p256_sdith3l1gf2fast','p384_sdith3l3gf2fast','p521_sdith3l5gf2fast','p256_sqisignp3243','p384_sqisignp50027','p521_sqisignp66417','p256_qruov1q31l10shake','p384_qruov3q31l10shake','p521_qruov5q31l10shake',
     ##### OQS_TEMPLATE_FRAGMENT_SIG_ALGS_END
 ]
 
@@ -103,6 +103,23 @@ def sigalgs_args(ossl, sig_alg):
     assert room > 0, "No room for provider signature algorithms in a client list"
     first = provider_sigalgs.index(sig_alg) // room * room
     return ['-sigalgs', ':'.join(ossl_sigalgs + tuple(provider_sigalgs[first:first + room]))]
+
+# Certificate chain size s_client accepts from a server: OpenSSL's default
+# (SSL_MAX_CERT_LIST_DEFAULT), which s_client has no option to change
+MAX_CERT_LIST = 1024 * 100
+
+def cert_chain_size(ossl, test_artifacts_dir, sig_alg, filename_prefix):
+    """Size of the TLS 1.3 Certificate message holding the server and the CA
+    certificate, as s_server sends them"""
+    # certificate_request_context and certificate_list lengths
+    size = 4
+    for cert in ('srv', 'CA'):
+        der = subprocess.run([ossl, 'x509', '-outform', 'DER',
+                              '-in', os.path.join(test_artifacts_dir, '{}_{}_{}.crt'.format(filename_prefix, sig_alg, cert))],
+                             stdout=subprocess.PIPE, check=True).stdout
+        # cert_data length, cert_data, empty extensions
+        size += 3 + len(der) + 2
+    return size
 
 def all_pq_groups(first = 0):
     ag = ""

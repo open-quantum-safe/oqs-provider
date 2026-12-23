@@ -13,6 +13,9 @@ def server0(ossl, ossl_config, test_artifacts_dir, request, worker_id):
     # Setup: start ossl server
     common.set_kex_sig(ossl)
     common.gen_keys(ossl, ossl_config, request.param, test_artifacts_dir, worker_id)
+    chain_size = common.cert_chain_size(ossl, test_artifacts_dir, request.param, worker_id)
+    if chain_size > common.MAX_CERT_LIST:
+        pytest.skip('{}-byte certificate chain exceeds the {} bytes s_client accepts'.format(chain_size, common.MAX_CERT_LIST))
     server, port = common.start_server(ossl, test_artifacts_dir, request.param, worker_id, 0)
     # Run tests
     yield (request.param, port)
@@ -24,6 +27,9 @@ def server1(ossl, ossl_config, test_artifacts_dir, request, worker_id):
     # Setup: start ossl server
     common.set_kex_sig(ossl)
     common.gen_keys(ossl, ossl_config, request.param, test_artifacts_dir, worker_id)
+    chain_size = common.cert_chain_size(ossl, test_artifacts_dir, request.param, worker_id)
+    if chain_size > common.MAX_CERT_LIST:
+        pytest.skip('{}-byte certificate chain exceeds the {} bytes s_client accepts'.format(chain_size, common.MAX_CERT_LIST))
     server, port = common.start_server(ossl, test_artifacts_dir, request.param, worker_id, 1)
     # Run tests
     yield (request.param, port)

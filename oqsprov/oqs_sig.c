@@ -49,7 +49,6 @@ static OSSL_FUNC_signature_sign_init_fn oqs_sig_sign_init;
 static OSSL_FUNC_signature_verify_init_fn oqs_sig_verify_init;
 static OSSL_FUNC_signature_sign_fn oqs_sig_sign;
 static OSSL_FUNC_signature_verify_fn oqs_sig_verify;
-#if (OPENSSL_VERSION_PREREQ(3, 4))
 static OSSL_FUNC_signature_sign_message_init_fn oqs_sig_sign_message_init;
 static OSSL_FUNC_signature_sign_message_update_fn
     oqs_sig_signverify_message_update;
@@ -58,7 +57,6 @@ static OSSL_FUNC_signature_verify_message_init_fn oqs_sig_verify_message_init;
 static OSSL_FUNC_signature_verify_message_update_fn
     oqs_sig_signverify_message_update;
 static OSSL_FUNC_signature_verify_message_final_fn oqs_sig_verify_message_final;
-#endif
 static OSSL_FUNC_signature_digest_sign_init_fn oqs_sig_digest_sign_init;
 static OSSL_FUNC_signature_digest_sign_update_fn
     oqs_sig_digest_signverify_update;
@@ -111,11 +109,9 @@ typedef struct {
     /* The Algorithm Identifier of the combined signature algorithm */
     unsigned char *aid;
     size_t aid_len;
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     /* Signature, for verification */
     unsigned char *signature;
     size_t siglen;
-#endif
 
     /* main digest */
     EVP_MD *md;
@@ -211,7 +207,6 @@ static int oqs_sig_verify_init(void *vpoqs_sigctx, void *voqssig,
     return oqs_sig_signverify_init(vpoqs_sigctx, voqssig, EVP_PKEY_OP_VERIFY);
 }
 
-#if (OPENSSL_VERSION_PREREQ(3, 4))
 static int oqs_sig_sign_message_init(void *vpoqs_sigctx, void *voqssig,
                                      const OSSL_PARAM params[]) {
     OQS_SIG_PRINTF("OQS SIG provider: sign_message_init called\n");
@@ -224,8 +219,6 @@ static int oqs_sig_verify_message_init(void *vpoqs_sigctx, void *voqssig,
     return oqs_sig_signverify_init(vpoqs_sigctx, voqssig,
                                    EVP_PKEY_OP_VERIFYMSG);
 }
-
-#endif
 
 /* On entry to this function, data to be signed (tbs) might have been hashed
  * already: this would be the case if poqs_sigctx->mdctx != NULL; if that is
@@ -291,10 +284,8 @@ static int oqs_sig_sign_directly(void *vpoqs_sigctx, unsigned char *sig,
          *  if (poqs_sigctx->operation == EVP_PKEY_OP_SIGNMSG ||
                 !use_sign_verify_message_api) {
          */
-#if (OPENSSL_VERSION_PREREQ(3, 4))
         if (poqs_sigctx->operation == EVP_PKEY_OP_SIGNMSG ||
             !use_sign_verify_message_api) {
-#endif
             const EVP_MD *classical_md;
             int digest_len;
             unsigned char
@@ -331,7 +322,6 @@ static int oqs_sig_sign_directly(void *vpoqs_sigctx, unsigned char *sig,
                 ERR_raise(ERR_LIB_USER, ERR_R_FATAL);
                 goto endsign;
             }
-#if (OPENSSL_VERSION_PREREQ(3, 4))
         } else { // hashing asumed to be done before; just sign:
             if (EVP_PKEY_sign(classical_ctx_sign, sig + SIZE_OF_UINT32,
                               &actual_classical_sig_len, tbs, tbslen) <= 0) {
@@ -339,7 +329,6 @@ static int oqs_sig_sign_directly(void *vpoqs_sigctx, unsigned char *sig,
                 goto endsign;
             }
         }
-#endif
 
         if (actual_classical_sig_len > oqsxkey->evp_info->length_signature) {
             /* sig is bigger than expected */
@@ -383,7 +372,6 @@ static int oqs_sig_sign(void *vctx, unsigned char *sig, size_t *siglen,
     PROV_OQSSIG_CTX *ctx = (PROV_OQSSIG_CTX *)vctx;
     OQS_SIG_PRINTF("OQS SIG provider: sign called\n");
 
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     if (ctx->operation == EVP_PKEY_OP_SIGNMSG) {
         /*
          * If |sig| is NULL, the caller is only looking for the sig length.
@@ -396,7 +384,6 @@ static int oqs_sig_sign(void *vctx, unsigned char *sig, size_t *siglen,
             return 0;
         return oqs_sig_sign_message_final(ctx, sig, siglen, sigsize);
     }
-#endif
     return oqs_sig_sign_directly(ctx, sig, siglen, sigsize, tbs, tbslen);
 }
 
@@ -469,10 +456,8 @@ static int oqs_sig_verify_directly(void *vpoqs_sigctx, const unsigned char *sig,
          * if (poqs_sigctx->operation == EVP_PKEY_OP_VERIFYMSG ||
                 !use_sign_verify_message_api) {
          */
-#if (OPENSSL_VERSION_PREREQ(3, 4))
         if (poqs_sigctx->operation == EVP_PKEY_OP_VERIFYMSG ||
             !use_sign_verify_message_api) {
-#endif
             switch (oqs_key->claimed_nist_level) {
             case 1:
                 classical_md = EVP_sha256();
@@ -503,7 +488,6 @@ static int oqs_sig_verify_directly(void *vpoqs_sigctx, const unsigned char *sig,
             } else {
                 OQS_SIG_PRINTF("OQS SIG: classic verification OK\n");
             }
-#if (OPENSSL_VERSION_PREREQ(3, 4))
         } else { // hashing already done:
             if (EVP_PKEY_verify(ctx_verify, sig + SIZE_OF_UINT32,
                                 actual_classical_sig_len, tbs, tbslen) <= 0) {
@@ -511,7 +495,6 @@ static int oqs_sig_verify_directly(void *vpoqs_sigctx, const unsigned char *sig,
                 goto endverify;
             }
         }
-#endif
 
         classical_sig_len = SIZE_OF_UINT32 + actual_classical_sig_len;
         index += classical_sig_len;
@@ -544,7 +527,6 @@ endverify:
     return rv;
 }
 
-#if (OPENSSL_VERSION_PREREQ(3, 4))
 static int oqs_sig_verify_set_sig(void *vctx, const unsigned char *sig,
                                   size_t siglen) {
     PROV_OQSSIG_CTX *ctx = (PROV_OQSSIG_CTX *)vctx;
@@ -555,14 +537,12 @@ static int oqs_sig_verify_set_sig(void *vctx, const unsigned char *sig,
     params[1] = OSSL_PARAM_construct_end();
     return oqs_sig_set_ctx_params(ctx, params);
 }
-#endif
 
 static int oqs_sig_verify(void *vctx, const unsigned char *sig, size_t siglen,
                           const unsigned char *tbs, size_t tbslen) {
     PROV_OQSSIG_CTX *ctx = (PROV_OQSSIG_CTX *)vctx;
     OQS_SIG_PRINTF("OQS SIG provider: verify called\n");
 
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     if (ctx->operation == EVP_PKEY_OP_VERIFYMSG) {
         if (oqs_sig_verify_set_sig(ctx, sig, siglen) <= 0)
             return 0;
@@ -570,7 +550,6 @@ static int oqs_sig_verify(void *vctx, const unsigned char *sig, size_t siglen,
             return 0;
         return oqs_sig_verify_message_final(ctx);
     }
-#endif
     return oqs_sig_verify_directly(ctx, sig, siglen, tbs, tbslen);
 }
 
@@ -613,26 +592,16 @@ error:
 static int oqs_sig_digest_sign_init(void *vpoqs_sigctx, const char *mdname,
                                     void *voqssig, const OSSL_PARAM params[]) {
     OQS_SIG_PRINTF("OQS SIG provider: digest_sign_init called\n");
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     return oqs_sig_digest_signverify_init(vpoqs_sigctx, mdname, voqssig,
                                           EVP_PKEY_OP_SIGNMSG);
-#else
-    return oqs_sig_digest_signverify_init(vpoqs_sigctx, mdname, voqssig,
-                                          EVP_PKEY_OP_SIGN);
-#endif
 }
 
 static int oqs_sig_digest_verify_init(void *vpoqs_sigctx, const char *mdname,
                                       void *voqssig,
                                       const OSSL_PARAM params[]) {
     OQS_SIG_PRINTF("OQS SIG provider: sig_digest_verify called\n");
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     return oqs_sig_digest_signverify_init(vpoqs_sigctx, mdname, voqssig,
                                           EVP_PKEY_OP_VERIFYMSG);
-#else
-    return oqs_sig_digest_signverify_init(vpoqs_sigctx, mdname, voqssig,
-                                          EVP_PKEY_OP_VERIFY);
-#endif
 }
 
 static int oqs_sig_collect_data(PROV_OQSSIG_CTX *poqs_sigctx,
@@ -677,7 +646,6 @@ static int oqs_sig_digest_signverify_update(void *vpoqs_sigctx,
     }
 }
 
-#if (OPENSSL_VERSION_PREREQ(3, 4))
 static int oqs_sig_signverify_message_update(void *vpoqs_sigctx,
                                              const unsigned char *data,
                                              size_t datalen) {
@@ -690,7 +658,6 @@ static int oqs_sig_signverify_message_update(void *vpoqs_sigctx,
     // unconditionally collect data for passing in full to OQS API
     return oqs_sig_collect_data(poqs_sigctx, data, datalen);
 }
-#endif
 
 int oqs_sig_digest_sign_final(void *vpoqs_sigctx, unsigned char *sig,
                               size_t *siglen, size_t sigsize) {
@@ -753,7 +720,6 @@ int oqs_sig_digest_verify_final(void *vpoqs_sigctx, const unsigned char *sig,
                                        poqs_sigctx->mdsize);
 }
 
-#if (OPENSSL_VERSION_PREREQ(3, 4))
 int oqs_sig_sign_message_final(void *vpoqs_sigctx, unsigned char *sig,
                                size_t *siglen, size_t sigsize) {
     PROV_OQSSIG_CTX *poqs_sigctx = (PROV_OQSSIG_CTX *)vpoqs_sigctx;
@@ -777,7 +743,6 @@ int oqs_sig_verify_message_final(void *vpoqs_sigctx) {
                                    poqs_sigctx->siglen, poqs_sigctx->mddata,
                                    poqs_sigctx->mdsize);
 }
-#endif
 
 static void oqs_sig_freectx(void *vpoqs_sigctx) {
     PROV_OQSSIG_CTX *ctx = (PROV_OQSSIG_CTX *)vpoqs_sigctx;
@@ -799,11 +764,9 @@ static void oqs_sig_freectx(void *vpoqs_sigctx) {
     OPENSSL_free(ctx->context_string);
     ctx->context_string = NULL;
     ctx->context_string_length = 0;
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     OPENSSL_free(ctx->signature);
     ctx->signature = NULL;
     ctx->siglen = 0;
-#endif
     OPENSSL_free(ctx);
 }
 
@@ -828,10 +791,8 @@ static void *oqs_sig_dupctx(void *vpoqs_sigctx) {
     dstctx->mdsize = 0;
     dstctx->context_string = NULL;
     dstctx->context_string_length = 0;
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     dstctx->signature = NULL;
     dstctx->siglen = 0;
-#endif
 
     if (srcctx->sig != NULL && !oqsx_key_up_ref(srcctx->sig))
         goto err;
@@ -876,14 +837,12 @@ static void *oqs_sig_dupctx(void *vpoqs_sigctx) {
         dstctx->context_string_length = srcctx->context_string_length;
     }
 
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     if (srcctx->signature) {
         dstctx->signature = OPENSSL_memdup(srcctx->signature, srcctx->siglen);
         if (dstctx->signature == NULL)
             goto err;
         dstctx->siglen = srcctx->siglen;
     }
-#endif
 
     return dstctx;
 err:
@@ -955,7 +914,6 @@ static int oqs_sig_set_ctx_params(void *vpoqs_sigctx,
         if (!oqs_sig_setup_md(poqs_sigctx, mdname, mdprops))
             return 0;
     }
-#if (OPENSSL_VERSION_PREREQ(3, 2))
     p = OSSL_PARAM_locate_const(params, OSSL_SIGNATURE_PARAM_CONTEXT_STRING);
     if (p != NULL) {
         OPENSSL_free(poqs_sigctx->context_string);
@@ -967,8 +925,6 @@ static int oqs_sig_set_ctx_params(void *vpoqs_sigctx,
             return 0;
         }
     }
-#endif
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     if (poqs_sigctx->operation == EVP_PKEY_OP_VERIFYMSG) {
         p = OSSL_PARAM_locate_const(params, OSSL_SIGNATURE_PARAM_SIGNATURE);
         if (p != NULL) {
@@ -981,7 +937,6 @@ static int oqs_sig_set_ctx_params(void *vpoqs_sigctx,
                 return 0;
         }
     }
-#endif
 
     // not passing in parameters we can act on is no error
     return 1;
@@ -990,9 +945,7 @@ static int oqs_sig_set_ctx_params(void *vpoqs_sigctx,
 static const OSSL_PARAM known_settable_ctx_params[] = {
     OSSL_PARAM_utf8_string(OSSL_SIGNATURE_PARAM_DIGEST, NULL, 0),
     OSSL_PARAM_utf8_string(OSSL_SIGNATURE_PARAM_PROPERTIES, NULL, 0),
-#if (OPENSSL_VERSION_PREREQ(3, 2))
     OSSL_PARAM_octet_string(OSSL_SIGNATURE_PARAM_CONTEXT_STRING, NULL, 0),
-#endif
     OSSL_PARAM_END};
 
 static const OSSL_PARAM *
@@ -1061,7 +1014,6 @@ const OSSL_DISPATCH oqs_signature_functions[] = {
     {OSSL_FUNC_SIGNATURE_SIGN, (void (*)(void))oqs_sig_sign},
     {OSSL_FUNC_SIGNATURE_VERIFY_INIT, (void (*)(void))oqs_sig_verify_init},
     {OSSL_FUNC_SIGNATURE_VERIFY, (void (*)(void))oqs_sig_verify},
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     {OSSL_FUNC_SIGNATURE_SIGN_MESSAGE_INIT,
      (void (*)(void))oqs_sig_sign_message_init},
     {OSSL_FUNC_SIGNATURE_SIGN_MESSAGE_UPDATE,
@@ -1074,7 +1026,6 @@ const OSSL_DISPATCH oqs_signature_functions[] = {
      (void (*)(void))oqs_sig_signverify_message_update},
     {OSSL_FUNC_SIGNATURE_VERIFY_MESSAGE_FINAL,
      (void (*)(void))oqs_sig_verify_message_final},
-#endif
     {OSSL_FUNC_SIGNATURE_DIGEST_SIGN_INIT,
      (void (*)(void))oqs_sig_digest_sign_init},
     {OSSL_FUNC_SIGNATURE_DIGEST_SIGN_UPDATE,

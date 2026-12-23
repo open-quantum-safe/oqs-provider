@@ -9,8 +9,9 @@ least problems.
 
 ### OpenSSLv3
 
-OpenSSL (>=3.0.0) is becoming generally available via the various package
+OpenSSL (>=3.5.0) is becoming generally available via the various package
 managers and distributions, e.g., via `apt install openssl` or `brew install openssl@3`.
+Older distributions may still ship an earlier version; check with `openssl version`.
 
 If it is not, please build and install via the instructions [here](https://github.com/openssl/openssl/blob/master/NOTES-UNIX.md).
 

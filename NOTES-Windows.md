@@ -9,7 +9,7 @@ Studio for C (MSVC) or `cygwin`. For the latter, please check the
 
 ### OpenSSLv3
 
-OpenSSL (>=3.0.0) is not yet generally available under Windows. It is
+OpenSSL (>=3.5.0) is not yet generally available under Windows. It is
 therefore sensible to build it from scratch.
 
 For that, please follow the instructions [here](https://github.com/openssl/openssl/blob/master/NOTES-WINDOWS.md).

@@ -18,6 +18,115 @@ static char *configfile = NULL;
 static char *certsdir = NULL;
 
 #ifdef OSSL_CAPABILITY_TLS_SIGALG_NAME
+/* An OpenSSL server only considers the first MAX_SIGALGS signature algorithms
+   a client offers, and an explicit client list holds at most
+   MAX_CLIENT_SIGALGS (MAX_SIGALGS and TLS_MAX_SIGALGCNT in OpenSSL's
+   ssl/t1_lib.c). While all algorithms fit, the client offers its default
+   list. With more, it offers OpenSSL's own algorithms and a chunk of
+   oqsprovider's, so that the server still chooses among many algorithms. */
+#define MAX_SIGALGS 128
+#define MAX_CLIENT_SIGALGS 62
+
+/* OpenSSL's own signature algorithms, colon-separated */
+static char *ossl_sigalgs = NULL;
+static size_t ossl_sigalgs_num = 0;
+/* oqsprovider's signature algorithms, in the order the client offers them */
+static char **oqs_sigalgs = NULL;
+static size_t oqs_sigalgs_num = 0;
+static int collect_failed = 0;
+
+static int append_sigalg(char **list, const char *name) {
+    size_t len = *list == NULL ? 0 : strlen(*list);
+    char *p = OPENSSL_realloc(*list, len + strlen(name) + 2);
+
+    if (p == NULL)
+        return 0;
+    if (len > 0)
+        p[len++] = ':';
+    strcpy(p + len, name);
+    *list = p;
+    return 1;
+}
+
+static int collect_sigalg(const OSSL_PARAM params[], void *data) {
+    const char *provname = data;
+    const OSSL_PARAM *p =
+        OSSL_PARAM_locate_const(params, OSSL_CAPABILITY_TLS_SIGALG_NAME);
+    char **sigalgs;
+
+    if (p == NULL || p->data_type != OSSL_PARAM_UTF8_STRING)
+        goto err;
+    if (strcmp(provname, PROVIDER_NAME_OQS)) {
+        if (!append_sigalg(&ossl_sigalgs, p->data))
+            goto err;
+        ossl_sigalgs_num++;
+        return 1;
+    }
+    sigalgs = OPENSSL_realloc(oqs_sigalgs,
+                              (oqs_sigalgs_num + 1) * sizeof(*oqs_sigalgs));
+    if (sigalgs == NULL)
+        goto err;
+    oqs_sigalgs = sigalgs;
+    if ((oqs_sigalgs[oqs_sigalgs_num] = OPENSSL_strdup(p->data)) == NULL)
+        goto err;
+    oqs_sigalgs_num++;
+    return 1;
+
+err:
+    collect_failed = 1;
+    return 0;
+}
+
+static int collect_provider_sigalgs(OSSL_PROVIDER *provider, void *vctx) {
+    /* Providers without this capability may report failure: not an error */
+    OSSL_PROVIDER_get_capabilities(provider, "TLS-SIGALG", collect_sigalg,
+                                   (void *)OSSL_PROVIDER_get0_name(provider));
+    return 1;
+}
+
+/* Collects the signature algorithms the client offers by default: OpenSSL's
+   built-in ones first, then those of the providers. */
+static int collect_sigalgs(void) {
+#if OPENSSL_VERSION_NUMBER >= 0x30400000L
+    const char *p;
+
+    if ((ossl_sigalgs = SSL_get1_builtin_sigalgs(libctx)) == NULL)
+        return 0;
+    if (*ossl_sigalgs != '\0')
+        for (ossl_sigalgs_num = 1, p = ossl_sigalgs; *p != '\0'; p++)
+            if (*p == ':')
+                ossl_sigalgs_num++;
+    return OSSL_PROVIDER_do_all(libctx, collect_provider_sigalgs, NULL) &&
+           !collect_failed;
+#else
+    /* Built-in algorithms cannot be listed: keep the default list */
+    return 1;
+#endif
+}
+
+/* OpenSSL's own signature algorithms and the chunk of oqsprovider's that
+   holds sig_name */
+static char *sigalgs_chunk(const char *sig_name) {
+    size_t i, first, room = MAX_CLIENT_SIGALGS - ossl_sigalgs_num;
+    char *list = NULL;
+
+    if (ossl_sigalgs_num >= MAX_CLIENT_SIGALGS)
+        return NULL;
+    for (i = 0; i < oqs_sigalgs_num && strcmp(oqs_sigalgs[i], sig_name); i++)
+        ;
+    if (i == oqs_sigalgs_num)
+        return NULL;
+    if (ossl_sigalgs_num > 0 && !append_sigalg(&list, ossl_sigalgs))
+        return NULL;
+    for (first = i - i % room, i = first;
+         i < oqs_sigalgs_num && i < first + room; i++)
+        if (!append_sigalg(&list, oqs_sigalgs[i])) {
+            OPENSSL_free(list);
+            return NULL;
+        }
+    return list;
+}
+
 static int test_oqs_tlssig(const char *sig_name, int dtls_flag) {
     SSL_CTX *cctx = NULL, *sctx = NULL;
     SSL *clientssl = NULL, *serverssl = NULL;
@@ -67,6 +176,22 @@ static int test_oqs_tlssig(const char *sig_name, int dtls_flag) {
     if (!testresult) {
         ret = -2;
         goto err;
+    }
+
+    /* Certificates of some algorithms, e.g. QR-UOV, exceed the certificate
+       chain size OpenSSL accepts from a peer by default */
+    SSL_set_max_cert_list(clientssl, 10 * SSL_MAX_CERT_LIST_DEFAULT);
+
+    if (ossl_sigalgs_num + oqs_sigalgs_num > MAX_SIGALGS) {
+        char *sigalgs = sigalgs_chunk(sig_name);
+
+        testresult =
+            sigalgs != NULL && SSL_set1_sigalgs_list(clientssl, sigalgs);
+        OPENSSL_free(sigalgs);
+        if (!testresult) {
+            ret = -3;
+            goto err;
+        }
     }
 
     testresult = create_tls_connection(serverssl, clientssl, SSL_ERROR_NONE);
@@ -205,8 +330,21 @@ int main(int argc, char *argv[]) {
     T(OSSL_PROVIDER_available(libctx, modulename));
 
 #ifdef OSSL_CAPABILITY_TLS_SIGALG_NAME
+    T(collect_sigalgs());
+    if (ossl_sigalgs_num + oqs_sigalgs_num > MAX_SIGALGS)
+        fprintf(stderr,
+                "%zu signature algorithms exceed the %d an OpenSSL server "
+                "considers: offering OpenSSL's %zu with chunks of "
+                "oqsprovider's %zu\n",
+                ossl_sigalgs_num + oqs_sigalgs_num, MAX_SIGALGS,
+                ossl_sigalgs_num, oqs_sigalgs_num);
     // crashes: EVP_SIGNATURE_do_all_provided(libctx, test_oqs_sigs, &errcnt);
     OSSL_PROVIDER_do_all(libctx, test_provider_signatures, &errcnt);
+
+    OPENSSL_free(ossl_sigalgs);
+    for (i = 0; i < oqs_sigalgs_num; i++)
+        OPENSSL_free(oqs_sigalgs[i]);
+    OPENSSL_free(oqs_sigalgs);
 #else
     fprintf(stderr,
             "TLS-SIG handshake test not enabled. Update OpenSSL to more "

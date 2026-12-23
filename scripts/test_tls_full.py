@@ -13,6 +13,9 @@ def server0(ossl, ossl_config, test_artifacts_dir, request, worker_id):
     # Setup: start ossl server
     common.set_kex_sig(ossl)
     common.gen_keys(ossl, ossl_config, request.param, test_artifacts_dir, worker_id)
+    chain_size = common.cert_chain_size(ossl, test_artifacts_dir, request.param, worker_id)
+    if chain_size > common.MAX_CERT_LIST:
+        pytest.skip('{}-byte certificate chain exceeds the {} bytes s_client accepts'.format(chain_size, common.MAX_CERT_LIST))
     server, port = common.start_server(ossl, test_artifacts_dir, request.param, worker_id, 0)
     # Run tests
     yield (request.param, port)
@@ -24,6 +27,9 @@ def server1(ossl, ossl_config, test_artifacts_dir, request, worker_id):
     # Setup: start ossl server
     common.set_kex_sig(ossl)
     common.gen_keys(ossl, ossl_config, request.param, test_artifacts_dir, worker_id)
+    chain_size = common.cert_chain_size(ossl, test_artifacts_dir, request.param, worker_id)
+    if chain_size > common.MAX_CERT_LIST:
+        pytest.skip('{}-byte certificate chain exceeds the {} bytes s_client accepts'.format(chain_size, common.MAX_CERT_LIST))
     server, port = common.start_server(ossl, test_artifacts_dir, request.param, worker_id, 1)
     # Run tests
     yield (request.param, port)
@@ -34,6 +40,7 @@ def server1(ossl, ossl_config, test_artifacts_dir, request, worker_id):
 def test_sig_kem_pair_first_half(ossl, server0, test_artifacts_dir, kex_name, worker_id):
     client_output = common.run_subprocess([ossl, 's_client',
                                                   '-groups', kex_name,
+                                                  *common.sigalgs_args(ossl, server0[0]),
                                                   '-CAfile', os.path.join(test_artifacts_dir, '{}_{}_CA.crt'.format(worker_id, server0[0])),
                                                   '-verify_return_error',
                                                   '-connect', 'localhost:{}'.format(server0[1])],
@@ -46,6 +53,7 @@ def test_sig_kem_pair_first_half(ossl, server0, test_artifacts_dir, kex_name, wo
 def test_sig_kem_pair_second_half(ossl, server1, test_artifacts_dir, kex_name, worker_id):
     client_output = common.run_subprocess([ossl, 's_client',
                                                   '-groups', kex_name,
+                                                  *common.sigalgs_args(ossl, server1[0]),
                                                   '-CAfile', os.path.join(test_artifacts_dir, '{}_{}_CA.crt'.format(worker_id, server1[0])),
                                                   '-verify_return_error',
                                                   '-connect', 'localhost:{}'.format(server1[1])],

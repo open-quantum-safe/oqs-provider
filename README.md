@@ -70,6 +70,10 @@ TLS operations; this [can be changed by modifying the
 "enabled" flags and setting the code points to `'auto'` in the main algorithm configuration file](CONFIGURE.md#pre-build-configuration). The above algorithms that ARE denoted with "\*\*" ARE NOT enabled; this cannot be changed 
 as these algorithms are incompatible with with [RFC 8446](https://datatracker.ietf.org/doc/html/rfc8446).
 
+By default, OpenSSL rejects a peer's certificate message larger than 100 KiB (`SSL_MAX_CERT_LIST_DEFAULT`). Algorithms with large public keys or signatures can exceed this, some with a single certificate, others only once 
+intermediate or CA certificates are sent as well. This is an OpenSSL default, not a TLS limit: the receiving application can raise it with `SSL_CTX_set_max_cert_list()`. The openssl `s_client` and `s_server` commands have no 
+option for it.
+
 In order to support parallel use of classic and quantum-safe cryptography 
 this provider also provides different hybrid algorithms, combining classic
 and quantum-safe methods.

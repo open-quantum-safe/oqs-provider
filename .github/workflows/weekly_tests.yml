@@ -71,6 +71,8 @@ jobs:
         run: OPENSSL_INSTALL=$OSSL_INSTALL_ARG OQSPROV_CMAKE_PARAMS="-DOQS_KEM_ENCODERS=ON" OPENSSL_BRANCH=${{ matrix.ossl-branch }} ./scripts/fullbuild.sh
       - name: Test
         run: ./scripts/runtests.sh -V
+      - name: Compare ALGORITHMS.md with the registered algorithms (warn only)
+        run: python3 scripts/check_algorithms.py --warn-only
 
   macos-matrix:
     name: macOS Weekly Tests

@@ -8,7 +8,11 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import yaml
+
+sys.path.append('scripts')
+from check_algorithms import carry_over
 
 kemoidcnt=0
 
@@ -417,7 +421,15 @@ populate('test/test_common.c', config, '/////')
 config2 = load_config(include_disabled_sigs=True)
 config2 = complete_config(config2)
 
-populate('ALGORITHMS.md', config2, '<!---')
+# The "OpenSSL x.y" columns come from scripts/check_algorithms.py: keep them
+algorithms_md = file_get_contents('ALGORITHMS.md', encoding='utf-8')
+try:
+    populate('ALGORITHMS.md', config2, '<!---')
+    file_put_contents('ALGORITHMS.md', carry_over(algorithms_md, file_get_contents('ALGORITHMS.md', encoding='utf-8')), encoding='utf-8')
+except BaseException:
+    # Do not leave a list without the columns behind
+    file_put_contents('ALGORITHMS.md', algorithms_md, encoding='utf-8')
+    raise
 populate('README.md', config2, '<!---')
 print("All files generated")
 os.environ["LIBOQS_DOCS_DIR"]=os.path.join(os.environ["LIBOQS_SRC_DIR"], "docs")

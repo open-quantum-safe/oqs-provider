@@ -19,6 +19,10 @@ else
 fi
 
 if [ -d oqs-template ]; then
+    # Keep the published list: generate.py rewrites it below
+    algorithms_md=$(mktemp)
+    trap 'rm -f "$algorithms_md"' EXIT
+    cp ALGORITHMS.md "$algorithms_md"
     # Activate all algorithms
     python3 scripts/enable-all-algorithms.py
     python3 oqs-template/generate.py
@@ -29,6 +33,9 @@ if [ -d oqs-template ]; then
     else
         echo "For full TLS PQ SIG/KEM matrix test, build (latest) openssl locally."
     fi
+    # Last, so that an outdated list does not hide other test results
+    python3 scripts/check_algorithms.py --all-enabled \
+        --algorithms-md "$algorithms_md"
 else
     echo "$0 must be run in main oqs-provider folder. Exiting."
     exit 1

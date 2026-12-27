@@ -203,6 +203,7 @@ int oqsx_key_allocate_keymaterial(OQSX_KEY *key, int include_private);
 int oqsx_key_prepare_empty(OQSX_KEY *key);
 
 /* free all data structures, incl. key material */
+void oqsx_key_free_cb(void *key);
 void oqsx_key_free(OQSX_KEY *key);
 
 /* increase reference count of given key */

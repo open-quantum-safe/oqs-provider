@@ -133,15 +133,21 @@ add_test(
           "oqsprovider"
           "${CMAKE_CURRENT_SOURCE_DIR}/openssl-ca.cnf"
 )
+# Hybrid KEMs have no OIDs by default, so no SPKI/PKCS#8 encodings either.
+# Assign test-only OIDs to some of them to cover their decoders.
+set(OQS_ENDECODE_TEST_OIDS "")
+if (OQS_KEM_ENCODERS)
+set(OQS_ENDECODE_TEST_OIDS ";OQS_OID_P256_FRODO640AES=1.3.9999.99.1;OQS_OID_X25519_MLKEM512=1.3.9999.99.2;OQS_OID_BP256_MLKEM512=1.3.9999.99.3;OQS_OID_P384_MLKEM768=1.3.9999.99.4;OQS_OID_P521_MLKEM1024=1.3.9999.99.5")
+endif()
 # openssl under MSVC seems to have a bug registering NIDs:
 # It only works when setting OPENSSL_CONF, not when loading the same cnf file:
 if (MSVC)
 set_tests_properties(oqs_endecode
-    PROPERTIES ENVIRONMENT "OPENSSL_MODULES=${OQS_PROV_BINARY_DIR};OPENSSL_CONF=${CMAKE_CURRENT_SOURCE_DIR}/openssl-ca.cnf"
+    PROPERTIES ENVIRONMENT "OPENSSL_MODULES=${OQS_PROV_BINARY_DIR};OPENSSL_CONF=${CMAKE_CURRENT_SOURCE_DIR}/openssl-ca.cnf${OQS_ENDECODE_TEST_OIDS}"
 )
 else()
 set_tests_properties(oqs_endecode
-    PROPERTIES ENVIRONMENT "OPENSSL_MODULES=${OQS_PROV_BINARY_DIR}"
+    PROPERTIES ENVIRONMENT "OPENSSL_MODULES=${OQS_PROV_BINARY_DIR}${OQS_ENDECODE_TEST_OIDS}"
 )
 endif()
 

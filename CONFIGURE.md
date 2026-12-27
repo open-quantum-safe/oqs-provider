@@ -120,6 +120,13 @@ the default value therefore is `OFF`.
 > **Warning**
 > `OQS_PROVIDER_SHARED_TYPE` and `NOT BUILD_SHARED_LIBS` are mutually exclusive.
 
+### USE_COVERAGE
+
+By setting this to "ON", the build is instrumented with `--coverage` so that
+running the tests leaves `gcov` data next to the object files, ready for
+`lcov` or `gcovr`. Requires GCC or Clang and is best combined with
+`CMAKE_BUILD_TYPE=Debug`. The default value is `OFF`.
+
 ### BUILD_TESTING
 
 By setting this to "OFF", no tests or examples will be compiled.

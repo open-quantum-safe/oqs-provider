@@ -1,3 +1,4 @@
+import functools
 import os
 import subprocess
 import pathlib
@@ -68,6 +69,57 @@ def set_kex_sig(ossl):
 
 
 SERVER_START_ATTEMPTS = 10
+
+# An OpenSSL server only considers the first 128 signature algorithms a client
+# offers, and an explicit client list holds at most 62 (MAX_SIGALGS and
+# TLS_MAX_SIGALGCNT in OpenSSL's ssl/t1_lib.c). While all algorithms fit, the
+# client offers its default list. With more, it offers OpenSSL's own algorithms
+# and a chunk of the provider's, so that the server still chooses among many.
+MAX_SIGALGS = 128
+MAX_CLIENT_SIGALGS = 62
+
+@functools.lru_cache(maxsize=None)
+def tls_sigalgs(ossl, config=None):
+    """TLS signature algorithms available to a client, in the order it offers
+    them by default; with config, using that OpenSSL configuration."""
+    env = os.environ if config is None else dict(os.environ, OPENSSL_CONF=config)
+    result = subprocess.run([ossl, 'list', '-tls-signature-algorithms'],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
+    lines = result.stdout.decode('utf-8').splitlines()
+    if result.returncode != 0 or not lines:
+        return ()
+    return tuple(sigalg for sigalg in lines[0].split(':') if sigalg)
+
+def sigalgs_args(ossl, sig_alg):
+    """s_client arguments offering sig_alg to an OpenSSL server"""
+    all_sigalgs = tls_sigalgs(ossl)
+    # Without the provider configuration, only OpenSSL's own remain
+    ossl_sigalgs = tls_sigalgs(ossl, os.devnull)
+    provider_sigalgs = [sigalg for sigalg in all_sigalgs if sigalg not in ossl_sigalgs]
+    # OpenSSL's own come first in the default list
+    if len(all_sigalgs) <= MAX_SIGALGS or sig_alg not in provider_sigalgs:
+        return []
+    room = MAX_CLIENT_SIGALGS - len(ossl_sigalgs)
+    assert room > 0, "No room for provider signature algorithms in a client list"
+    first = provider_sigalgs.index(sig_alg) // room * room
+    return ['-sigalgs', ':'.join(ossl_sigalgs + tuple(provider_sigalgs[first:first + room]))]
+
+# Certificate chain size s_client accepts from a server: OpenSSL's default
+# (SSL_MAX_CERT_LIST_DEFAULT), which s_client has no option to change
+MAX_CERT_LIST = 1024 * 100
+
+def cert_chain_size(ossl, test_artifacts_dir, sig_alg, filename_prefix):
+    """Size of the TLS 1.3 Certificate message holding the server and the CA
+    certificate, as s_server sends them"""
+    # certificate_request_context and certificate_list lengths
+    size = 4
+    for cert in ('srv', 'CA'):
+        der = subprocess.run([ossl, 'x509', '-outform', 'DER',
+                              '-in', os.path.join(test_artifacts_dir, '{}_{}_{}.crt'.format(filename_prefix, sig_alg, cert))],
+                             stdout=subprocess.PIPE, check=True).stdout
+        # cert_data length, cert_data, empty extensions
+        size += 3 + len(der) + 2
+    return size
 
 def all_pq_groups(first = 0):
     ag = ""
@@ -142,7 +194,7 @@ def start_server(ossl, test_artifacts_dir, sig_alg, worker_id, first):
     # if the server is responsive.
     server_start_attempt = 1
     while server_start_attempt <= SERVER_START_ATTEMPTS:
-        result = subprocess.run([ossl, 's_client', '-connect', 'localhost:{}'.format(server_port)],
+        result = subprocess.run([ossl, 's_client', *sigalgs_args(ossl, sig_alg), '-connect', 'localhost:{}'.format(server_port)],
                                 input='Q'.encode(),
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT)

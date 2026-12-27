@@ -10,6 +10,7 @@
 #include <openssl/pem.h>
 #include <openssl/provider.h>
 #include <openssl/trace.h>
+#include <openssl/x509.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -443,19 +444,24 @@ static unsigned char *get_spki_public_key(BUF_MEM *spki,
 /*
  * For an EC hybrid KEM private key CLASSICAL_LEN || CLASSICAL || PQ, re-encode
  * the classical ECPrivateKey without its optional publicKey, which is valid
- * but shorter, and keep the PQ key at its fixed offset. Returns 1 if such a
- * key was built, 0 if the key type does not apply, -1 on error.
+ * but shorter. The rest of the key stays at its fixed offset, as fromdata
+ * takes it, or with compact set directly follows the classical key, as PKCS#8
+ * carries it. Returns 1 if such a key was built, 0 if the key type does not
+ * apply, -1 on error.
  */
 static int make_short_classical_private_key(const unsigned char *private_key,
-                                            size_t private_key_len,
-                                            unsigned char **short_key) {
+                                            size_t private_key_len, int compact,
+                                            unsigned char **short_key,
+                                            size_t *short_key_len) {
     const unsigned char *p;
     unsigned char *der = NULL;
     EVP_PKEY *classical = NULL;
     uint32_t classical_len;
+    size_t rest_offset;
     int der_len, ret = 0;
 
     *short_key = NULL;
+    *short_key_len = 0;
     if (private_key_len < SIZE_OF_UINT32)
         return 0;
     DECODE_UINT32(classical_len, private_key);
@@ -488,9 +494,12 @@ static int make_short_classical_private_key(const unsigned char *private_key,
     (*short_key)[2] = (unsigned char)(der_len >> 8);
     (*short_key)[3] = (unsigned char)der_len;
     memcpy(*short_key + SIZE_OF_UINT32, der, der_len);
-    memcpy(*short_key + SIZE_OF_UINT32 + classical_len,
+    rest_offset = SIZE_OF_UINT32 + (compact ? (size_t)der_len : classical_len);
+    memcpy(*short_key + rest_offset,
            private_key + SIZE_OF_UINT32 + classical_len,
            private_key_len - SIZE_OF_UINT32 - classical_len);
+    *short_key_len =
+        rest_offset + private_key_len - SIZE_OF_UINT32 - classical_len;
     ret = 1;
 
 end:
@@ -499,17 +508,98 @@ end:
     return ret;
 }
 
+/*
+ * Re-encode a DER PrivateKeyInfo of an EC hybrid KEM key with the classical
+ * ECPrivateKey shortened as above. Returns 1 if such an encoding was built, 0
+ * if the key type does not apply, -1 on error.
+ */
+static int make_short_classical_pkcs8(const BUF_MEM *pkcs8,
+                                      unsigned char **short_pkcs8,
+                                      int *short_pkcs8_len) {
+    PKCS8_PRIV_KEY_INFO *p8inf = NULL;
+    const X509_ALGOR *alg;
+    const ASN1_OBJECT *alg_oid;
+    ASN1_OBJECT *alg_oid_copy = NULL;
+    const unsigned char *p, *private_key;
+    unsigned char *short_key = NULL, *octets = NULL, *out;
+    size_t short_key_len = 0;
+    long private_key_len;
+    int inner_len, octets_len, object_class, object_tag, ret = -1;
+
+    *short_pkcs8 = NULL;
+    *short_pkcs8_len = 0;
+    if (pkcs8 == NULL || pkcs8->data == NULL || pkcs8->length > LONG_MAX)
+        return -1;
+    p = (const unsigned char *)pkcs8->data;
+    p8inf = d2i_PKCS8_PRIV_KEY_INFO(NULL, &p, (long)pkcs8->length);
+    if (p8inf == NULL ||
+        !PKCS8_pkey_get0(NULL, &private_key, &inner_len, &alg, p8inf))
+        goto end;
+    X509_ALGOR_get0(&alg_oid, NULL, NULL, alg);
+
+    /* The privateKey OCTET STRING wraps a second OCTET STRING. */
+    p = private_key;
+    ret = ASN1_get_object(&p, &private_key_len, &object_tag, &object_class,
+                          inner_len);
+    if ((ret & 0x80) != 0 || (ret & V_ASN1_CONSTRUCTED) != 0 ||
+        object_class != V_ASN1_UNIVERSAL || object_tag != V_ASN1_OCTET_STRING ||
+        private_key_len < 0 || p + private_key_len != private_key + inner_len) {
+        ret = -1;
+        goto end;
+    }
+
+    ret = make_short_classical_private_key(p, (size_t)private_key_len, 1,
+                                           &short_key, &short_key_len);
+    if (ret != 1)
+        goto end;
+    ret = -1;
+
+    if (short_key_len > INT_MAX ||
+        (octets_len = ASN1_object_size(0, (int)short_key_len,
+                                       V_ASN1_OCTET_STRING)) <= 0 ||
+        (octets = OPENSSL_malloc(octets_len)) == NULL)
+        goto end;
+    out = octets;
+    ASN1_put_object(&out, 0, (int)short_key_len, V_ASN1_OCTET_STRING,
+                    V_ASN1_UNIVERSAL);
+    memcpy(out, short_key, short_key_len);
+
+    if ((alg_oid_copy = OBJ_dup(alg_oid)) == NULL ||
+        !PKCS8_pkey_set0(p8inf, alg_oid_copy, 0, V_ASN1_UNDEF, NULL, octets,
+                         octets_len))
+        goto end;
+    alg_oid_copy = NULL;
+    octets = NULL;
+
+    *short_pkcs8_len = i2d_PKCS8_PRIV_KEY_INFO(p8inf, short_pkcs8);
+    if (*short_pkcs8_len <= 0) {
+        *short_pkcs8 = NULL;
+        goto end;
+    }
+    ret = 1;
+
+end:
+    ASN1_OBJECT_free(alg_oid_copy);
+    OPENSSL_free(octets);
+    free(short_key);
+    PKCS8_PRIV_KEY_INFO_free(p8inf);
+    return ret;
+}
+
 static enum hybrid_length_test_result
-test_hybrid_kem_rejects_invalid_classical_length(const char *alg_name) {
+test_hybrid_kem_rejects_invalid_classical_length(const char *alg_name,
+                                                 int *pkcs8_tested) {
     EVP_PKEY *key = NULL, *decoded = NULL;
-    BUF_MEM *spki = NULL;
+    BUF_MEM *spki = NULL, *pkcs8 = NULL;
     unsigned char *public_key = NULL, *private_key = NULL;
     unsigned char *classical_public_key = NULL, *classical_in_public = NULL;
     unsigned char *pq_public_key = NULL, *spki_public_key = NULL;
     unsigned char *classical_in_spki = NULL, *short_private_key = NULL;
+    unsigned char *short_pkcs8 = NULL;
     size_t public_key_len = 0, private_key_len = 0;
     size_t classical_public_key_len = 0, pq_public_key_len = 0;
-    int param_status;
+    size_t short_private_key_len = 0;
+    int param_status, short_pkcs8_len = 0;
     enum hybrid_length_test_result result = HYBRID_LENGTH_TEST_FAILED;
 
     if (!alg_is_enabled(alg_name))
@@ -551,12 +641,14 @@ test_hybrid_kem_rejects_invalid_classical_length(const char *alg_name) {
 
     /* A shorter classical private key must not shift the PQ key offset. */
     param_status = make_short_classical_private_key(
-        private_key, private_key_len, &short_private_key);
+        private_key, private_key_len, 0, &short_private_key,
+        &short_private_key_len);
     if (param_status < 0)
         goto end;
     if (param_status == 1 &&
         import_hybrid_key(alg_name, EVP_PKEY_KEYPAIR, public_key,
-                          public_key_len, short_private_key, private_key_len))
+                          public_key_len, short_private_key,
+                          short_private_key_len))
         goto end;
     ERR_clear_error();
 
@@ -575,6 +667,28 @@ test_hybrid_kem_rejects_invalid_classical_length(const char *alg_name) {
             goto end;
         classical_in_spki =
             spki_public_key + (classical_in_public - public_key);
+
+        /* The PKCS#8 decoder must reject the shorter classical key too. */
+        if (!encode_EVP_PKEY_prov(key, "DER", "PrivateKeyInfo", NULL,
+                                  EVP_PKEY_KEYPAIR, &pkcs8) ||
+            !decode_EVP_PKEY_prov("DER", "PrivateKeyInfo", NULL, alg_name,
+                                  EVP_PKEY_KEYPAIR, &decoded, pkcs8->data,
+                                  pkcs8->length))
+            goto end;
+        EVP_PKEY_free(decoded);
+        decoded = NULL;
+
+        param_status =
+            make_short_classical_pkcs8(pkcs8, &short_pkcs8, &short_pkcs8_len);
+        if (param_status < 0)
+            goto end;
+        if (param_status == 1 &&
+            decode_EVP_PKEY_prov("DER", "PrivateKeyInfo", NULL, alg_name,
+                                 EVP_PKEY_KEYPAIR, &decoded, short_pkcs8,
+                                 short_pkcs8_len))
+            goto end;
+        *pkcs8_tested = param_status;
+        ERR_clear_error();
     }
 
     public_key[0] = public_key[1] = public_key[2] = 0;
@@ -603,6 +717,8 @@ end:
     EVP_PKEY_free(key);
     EVP_PKEY_free(decoded);
     BUF_MEM_free(spki);
+    BUF_MEM_free(pkcs8);
+    OPENSSL_free(short_pkcs8);
     free(public_key);
     free(private_key);
     free(short_private_key);
@@ -614,20 +730,22 @@ end:
 static int
 test_hybrid_kems_reject_invalid_classical_lengths(const OSSL_ALGORITHM *algs) {
     int discovered = 0, disabled = 0, no_classical = 0;
-    int errcnt = 0, tested = 0, spki_tested = 0;
+    int errcnt = 0, tested = 0, spki_tested = 0, pkcs8_tested = 0;
 
     for (; algs->algorithm_names != NULL; algs++) {
         int has_spki = OBJ_sn2nid(algs->algorithm_names) != NID_undef;
+        int has_short_pkcs8 = 0;
 
         discovered++;
         switch (test_hybrid_kem_rejects_invalid_classical_length(
-            algs->algorithm_names)) {
+            algs->algorithm_names, &has_short_pkcs8)) {
         case HYBRID_LENGTH_TEST_PASSED:
             fprintf(stderr,
                     cGREEN "  Invalid classical length rejected: %s" cNORM "\n",
                     algs->algorithm_names);
             tested++;
             spki_tested += has_spki;
+            pkcs8_tested += has_short_pkcs8;
             break;
         case HYBRID_LENGTH_TEST_SKIP_DISABLED:
             disabled++;
@@ -647,9 +765,10 @@ test_hybrid_kems_reject_invalid_classical_lengths(const OSSL_ALGORITHM *algs) {
     }
     fprintf(stderr,
             cBLUE "  Invalid classical length coverage: discovered=%d, "
-                  "tested=%d, spki=%d, skipped_disabled=%d, "
+                  "tested=%d, spki=%d, short_pkcs8=%d, skipped_disabled=%d, "
                   "skipped_no_classical=%d, failed=%d" cNORM "\n",
-            discovered, tested, spki_tested, disabled, no_classical, errcnt);
+            discovered, tested, spki_tested, pkcs8_tested, disabled,
+            no_classical, errcnt);
     if (tested == 0) {
         fprintf(stderr, cRED
                 "  No hybrid KEM with a supported EC key found" cNORM "\n");

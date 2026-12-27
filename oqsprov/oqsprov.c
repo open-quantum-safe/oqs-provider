@@ -1972,14 +1972,11 @@ int OQS_PROVIDER_ENTRYPOINT_NAME(const OSSL_CORE_HANDLE *handle,
             /* create object (NID) again to avoid setup corner case problems
              * see https://github.com/openssl/openssl/discussions/21903
              * Not testing for errors is intentional.
-             * At least one core version hangs up; so don't do this there:
              */
-            if (strcmp("3.1.0", ossl_versionp)) {
-                ERR_set_mark();
-                OBJ_create(oqs_oid_alg_list[i], oqs_oid_alg_list[i + 1],
-                           oqs_oid_alg_list[i + 1]);
-                ERR_pop_to_mark();
-            }
+            ERR_set_mark();
+            OBJ_create(oqs_oid_alg_list[i], oqs_oid_alg_list[i + 1],
+                       oqs_oid_alg_list[i + 1]);
+            ERR_pop_to_mark();
 
             nid = OBJ_sn2nid(oqs_oid_alg_list[i + 1]);
             if (!CRYPTO_THREAD_write_lock(rt_lock))
@@ -2024,10 +2021,8 @@ int OQS_PROVIDER_ENTRYPOINT_NAME(const OSSL_CORE_HANDLE *handle,
     for (i = 0; i < sk_OPENSSL_STRING_num(failed); i++)
         sk_OPENSSL_STRING_push(rt_disabled_algs,
                                sk_OPENSSL_STRING_value(failed, i));
-    // OpenSSL 3.4.0 onwards includes sign/verify message API
-    if (oqs_osslcore_version_at_least(coreversion, 3, 4, 0)) {
-        oqs_sig_activate_message_api();
-    }
+    // OpenSSL 3.5 and later include the sign/verify message API
+    oqs_sig_activate_message_api();
     CRYPTO_THREAD_unlock(rt_lock);
 
     // output disabled algs:

@@ -158,12 +158,6 @@ export LOCALTESTONLY="Yes"
 echo "Version information:"
 "${OPENSSL_APP}" version
 
-# Disable testing for a few versions: Buggy as hell:
-if "${OPENSSL_APP}" version | grep -qE 'OpenSSL (3\.0\.(0|1|4)) '; then
-   echo "Skipping testing of buggy OpenSSL versions 3.0.0, 3.0.1 and 3.0.4"
-   exit 0
-fi
-
 if ! "${OPENSSL_APP}" list -providers -verbose; then
    echo "Baseline openssl invocation failed. Exiting test."
    exit 1
@@ -178,8 +172,8 @@ fi
 "${OPENSSL_APP}" list -signature-algorithms
 "${OPENSSL_APP}" list -kem-algorithms
 
-# OpenSSL >= 3.4 CLI encap/decap path (issue #485). Skips cleanly on older
-# OpenSSL or when OQS_KEM_ENCODERS is off (no file-based KEM keys).
+# CLI encap/decap path (issue #485). Skips cleanly when OQS_KEM_ENCODERS
+# is off (no file-based KEM keys).
 echo "pkeyutl -encap/-decap smoke test:"
 "${OQS_PROVIDER_TESTSCRIPTS}/oqsprovider-kem-encapdecap.sh"
 

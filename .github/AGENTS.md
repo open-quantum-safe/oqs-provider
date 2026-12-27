@@ -4,7 +4,7 @@ This repository is `oqsprovider`, an
 [OpenSSL provider](https://docs.openssl.org/master/man7/provider/) written in C
 that bridges post-quantum and hybrid post-quantum/traditional algorithms from
 [liboqs](https://github.com/open-quantum-safe/liboqs) into OpenSSL. It requires
-**OpenSSL version 3.0 or later (including the 4.x series)** and does not implement
+**OpenSSL version 3.5 or later (including the 4.x series)** and does not implement
 cryptographic primitives itself.
 
 Low-quality reports waste scarce maintainer time. Do not submit a security
@@ -97,7 +97,7 @@ Prioritize accordingly:
 
 ## Provider API Preconditions
 
-`oqsprovider` is invoked by OpenSSL's `libcrypto` (version 3.0 or later, including
+`oqsprovider` is invoked by OpenSSL's `libcrypto` (version 3.5 or later, including
 4.x) through the provider dispatch tables. The *caller* (`libcrypto`) is trusted
 to honour the provider ABI: correct argument types, honouring returned lengths,
 and correct object lifetimes. Treat a report that requires `libcrypto` or the
@@ -150,10 +150,10 @@ Verify the local toolchain instead of assuming it is suitable:
 cmake --version
 ninja --version   # or: make --version
 cc --version
-openssl version   # must be OpenSSL 3.0 or later (including 4.x)
+openssl version   # must be OpenSSL 3.5 or later (including 4.x)
 ```
 
-`oqsprovider` requires an **OpenSSL 3.0-or-later** installation (the 4.x series is
+`oqsprovider` requires an **OpenSSL 3.5-or-later** installation (the 4.x series is
 supported) and a [liboqs](https://github.com/open-quantum-safe/liboqs)
 installation. The convenience script
 [`scripts/fullbuild.sh`](../scripts/fullbuild.sh) will build OpenSSL, `liboqs`,
@@ -289,7 +289,7 @@ One or two paragraphs: the bug and why it matters for oqsprovider.
 
 ## Affected Target
 - Repository commit and branch:
-- OpenSSL version (>= 3.0, incl. 4.x), liboqs version/branch, compiler,
+- OpenSSL version (>= 3.5, incl. 4.x), liboqs version/branch, compiler,
   sanitizer, OS:
 - Build options (default? OQS_KEM_ENCODERS / NOPUBKEY_IN_PRIVKEY / static?):
 - Provider entry point and source location:

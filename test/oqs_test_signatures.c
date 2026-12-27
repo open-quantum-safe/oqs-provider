@@ -22,10 +22,8 @@ static int test_oqs_signatures(const char *sigalg_name) {
     EVP_MD_CTX *mdctx = NULL;
     EVP_PKEY_CTX *ctx = NULL;
     EVP_PKEY *key = NULL;
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     EVP_PKEY_CTX *pctx = NULL;
     EVP_SIGNATURE *alg = NULL;
-#endif
     const char msg[] = "The quick brown fox jumps over... you know what";
     unsigned char *sig = NULL;
     size_t siglen = 0;
@@ -101,7 +99,6 @@ static int test_oqs_signatures(const char *sigalg_name) {
     EVP_PKEY_CTX_free(ctx);
     OPENSSL_free(sig);
     sig = NULL;
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     key = NULL;
     testresult &=
         (ctx = EVP_PKEY_CTX_new_from_name(libctx, sigalg_name,
@@ -198,7 +195,6 @@ static int test_oqs_signatures(const char *sigalg_name) {
     EVP_SIGNATURE_free(alg);
     OPENSSL_free(sig);
     sig = NULL;
-#endif
     return testresult;
 }
 
@@ -218,9 +214,8 @@ static int test_oqs_signatures_with_ctx_str(const char *sigalg_name) {
         fprintf(stderr, "Not testing disabled algorithm %s.\n", sigalg_name);
         return 1;
     }
-#if (OPENSSL_VERSION_PREREQ(3, 2) &&                                           \
-     (defined OQS_VERSION_MINOR &&                                             \
-      (OQS_VERSION_MAJOR > 0 || OQS_VERSION_MINOR >= 14)))
+#if (defined OQS_VERSION_MINOR &&                                              \
+     (OQS_VERSION_MAJOR > 0 || OQS_VERSION_MINOR >= 14))
     params[0] = OSSL_PARAM_construct_octet_string(
         OSSL_SIGNATURE_PARAM_CONTEXT_STRING, (void *)ctx_str, sizeof(ctx_str));
 
@@ -256,7 +251,6 @@ static int test_oqs_signatures_with_ctx_str(const char *sigalg_name) {
  * when a signature context with a populated 'signature' field is duplicated
  * and both copies are freed. */
 static int test_oqs_sig_dupctx_double_free(const char *sigalg_name) {
-#if (OPENSSL_VERSION_PREREQ(3, 4))
     EVP_PKEY_CTX *ctx = NULL, *pctx = NULL, *pctx_dup = NULL;
     EVP_PKEY *key = NULL;
     EVP_SIGNATURE *alg = NULL;
@@ -326,10 +320,6 @@ err:
     EVP_PKEY_free(key);
     OPENSSL_free(sig);
     return testresult;
-#else
-    (void)sigalg_name;
-    return 1;
-#endif
 }
 
 #define nelem(a) (sizeof(a) / sizeof((a)[0]))

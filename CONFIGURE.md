@@ -24,9 +24,10 @@ Any PR changing this default must include all files changed by `generate.py`.
 
 ### OPENSSL_ROOT_DIR
 
-Defines a non-standard location for an OpenSSL(v3) installation via `cmake` define.
-By default this value is unset, requiring presence of an OpenSSL3 installation
-in a standard OS deployment location.
+Defines a non-standard location for an OpenSSL 3.5-or-later installation via `cmake` define.
+By default this value is unset, requiring presence of an OpenSSL 3.5-or-later installation
+in a standard OS deployment location. See
+[Note on OpenSSL versions](README.md#note-on-openssl-versions).
 
 ### CMAKE_BUILD_TYPE
 
@@ -127,7 +128,7 @@ By setting this to "OFF", no tests or examples will be compiled.
 ## Convenience build script options
 
 For anyone interested in building the complete software stack
-(`openssl`(v3), `liboqs` and `oqs-provider`) the files `fullbuild.sh`
+(`openssl` 3.5 or later, `liboqs` and `oqs-provider`) the files `fullbuild.sh`
 and `runtests.sh` in the `scripts` directory cater for that.
 These files can be configured via the following environment variables:
 
@@ -138,8 +139,8 @@ Directory of an existing, non-standard OpenSSL binary distribution.
 ### OPENSSL_BRANCH
 
 Tag of a specific OpenSSL release to be built and used in testing.
-Care is advised setting this to values lower than "3.0.9" due to many known
-code deficiencies related to providers in such old OpenSSL branches.
+Only releases still supported by the OpenSSL project, currently 3.5 or later,
+are supported, see [Note on OpenSSL versions](README.md#note-on-openssl-versions).
 
 ### LIBOQS_BRANCH
 

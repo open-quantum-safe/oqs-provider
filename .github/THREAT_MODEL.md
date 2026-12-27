@@ -16,7 +16,7 @@ than in one of its dependencies, a known limitation, or a caller error.
 `oqsprovider` is an [OpenSSL provider](https://docs.openssl.org/master/man7/provider/):
 a module loaded by `libcrypto` that exposes post-quantum and hybrid
 post-quantum/traditional KEMs, signatures, and key management to any application
-using OpenSSL. It requires **OpenSSL version 3.0 or later (including the 4.x
+using OpenSSL. It requires **OpenSSL version 3.5 or later (including the 4.x
 series)** and does **not** implement cryptographic primitives itself. The
 post-quantum primitives come from
 [liboqs](https://github.com/open-quantum-safe/liboqs) ("downwards"), and the
@@ -220,7 +220,7 @@ Prioritize accordingly:
   [CI](workflows) (Linux x86_64 with the AddressSanitizer "Security
   checks" job, plus macOS and Windows). A finding on another platform should
   explain whether it also affects a CI-covered platform.
-- Identify the affected OpenSSL version. `oqsprovider` supports OpenSSL 3.0 and
+- Identify the affected OpenSSL version. `oqsprovider` supports OpenSSL 3.5 and
   later (including 4.x), and provider behavior can vary across those versions.
 
 ## Report Quality Requirements
@@ -228,7 +228,7 @@ Prioritize accordingly:
 A security report should include:
 
 - Repository commit/branch and the exact build options.
-- OpenSSL version (must be 3.0 or later, including 4.x),
+- OpenSSL version (must be 3.5 or later, including 4.x),
   [liboqs](https://github.com/open-quantum-safe/liboqs) version/branch, compiler,
   sanitizer, OS, CMake, and (if relevant) the OpenSSL configuration.
 - A threat-model statement: attacker capability, boundary crossed, and why the
@@ -258,7 +258,7 @@ labeled an unverified hypothesis.
 3. What attacker controls the input — certificate, key file, signature,
    ciphertext, TLS message, `OSSL_PARAM`, or build configuration?
 4. Does the reproducer reach the code through a real provider entry point under
-   the documented OpenSSL/provider API contract, on OpenSSL 3.0 or later?
+   the documented OpenSSL/provider API contract, on OpenSSL 3.5 or later?
 5. Is the affected algorithm experimental/community (higher priority) or
    standardized (lower priority, possibly slated for removal)? Is a non-default
    build option required?

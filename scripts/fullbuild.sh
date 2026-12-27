@@ -55,7 +55,8 @@ else
 fi
 
 if [ -z "$OPENSSL_INSTALL" ]; then
- openssl version | grep "OpenSSL [34]" > /dev/null 2>&1
+ # Use the system OpenSSL only if it is 3.5 or later
+ openssl version | grep -E "^OpenSSL (3\.([5-9]|[1-9][0-9])|[4-9]|[1-9][0-9])\." > /dev/null 2>&1
  #if [ \($? -ne 0 \) -o \( ! -z "$OPENSSL_BRANCH" \) ]; then
  if [ $? -ne 0 ] || [ ! -z "$OPENSSL_BRANCH" ]; then
    if [ -z "$OPENSSL_BRANCH" ]; then

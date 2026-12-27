@@ -35,7 +35,8 @@ During normal code development it is very unlikely any of these files need to be
 ## Plain build
 
 If the prerequisites for `oqsprovider` are met on a development machine, i.e.
-presence of `liboqs` and `openssl` (v.3) the build can simply be executed by
+presence of `liboqs` and OpenSSL 3.5 or later (see
+[Note on OpenSSL versions](README.md#note-on-openssl-versions)), the build can simply be executed by
 running `scripts/fullbuild.sh`. Various parameters exist and are documented
 in the script to adapt to a specific build environment and in [the documentation](CONFIGURE.md#convenience-build-script-options).
 The script can also be used to build a specific `openssl` and a specific `liboqs`

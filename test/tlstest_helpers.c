@@ -116,14 +116,8 @@ int create_tls_objects(SSL_CTX *serverctx, SSL_CTX *clientctx, SSL **sssl,
         goto err;
 
     if (use_dgram) {
-#if (OPENSSL_VERSION_PREREQ(3, 2))
         s_to_c_bio = BIO_new(BIO_s_dgram_mem());
         c_to_s_bio = BIO_new(BIO_s_dgram_mem());
-#else
-        fprintf(stderr, "No DGRAM memory supported in this OpenSSL version.\n");
-        ERR_print_errors_fp(stderr);
-        goto err;
-#endif
     } else {
         s_to_c_bio = BIO_new(BIO_s_mem());
         c_to_s_bio = BIO_new(BIO_s_mem());

@@ -2,19 +2,20 @@ Usage instructions for oqsprovider
 ==================================
 
 This file documents information required to properly utilize `oqsprovider`
-after installation on a machine running `openssl` v3.
+after installation on a machine running `openssl` 3.5 or later.
 
-Beware that `oqsprovider` will not work on machines where an OpenSSL
-version below "3.0.0" is (the default) installed.
+Beware that `oqsprovider` is not supported on machines where an OpenSSL
+version below "3.5.0" is (the default) installed, see
+[Note on OpenSSL versions](README.md#note-on-openssl-versions).
 
 ## Baseline assumption
 
-An `openssl` version >= 3.0.0 is available and set in the "PATH" environment
+An `openssl` version >= 3.5.0 is available and set in the "PATH" environment
 variable such as that the command `openssl version` yields a result documenting
 this, e.g., as follows:
 
 ```
-OpenSSL 3.2.0-dev  (Library: OpenSSL 3.2.0-dev )
+OpenSSL 3.5.0 8 Apr 2025 (Library: OpenSSL 3.5.0 8 Apr 2025)
 ```
 
 ### Note on OpenSSL installation
@@ -197,10 +198,6 @@ These examples create QSC dilithium3 keys but the very same commands can be used
 to create QSC certificates replacing the key type "dilithium3" with any of the QSC
 [signature algorithms supported](README.md#signature-algorithms).
 Of course, also any classic signature algorithm like "rsa" may be used.
-
-Note: While generating QSC certificates is supported with OpenSSL 3.0+, using 
-QSC CA's and server certificates is not supported in versions prior to OpenSSL 3.2.
-Refer to [Note on OpenSSL versions](README.md#note-on-openssl-versions).
 
 ### Setting up a (quantum-safe) test server
 

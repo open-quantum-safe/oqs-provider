@@ -725,8 +725,7 @@ int main(int argc, char *argv[]) {
 
     OSSL_PROVIDER_unload(dfltprov);
     OSSL_PROVIDER_unload(keyprov);
-    if (OPENSSL_VERSION_PREREQ(3, 1))
-        OSSL_PROVIDER_unload(oqsprov); // avoid crash in 3.0.x
+    OSSL_PROVIDER_unload(oqsprov);
     OSSL_LIB_CTX_free(libctx);
     OSSL_LIB_CTX_free(keyctx);
 

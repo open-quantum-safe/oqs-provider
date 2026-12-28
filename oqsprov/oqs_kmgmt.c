@@ -386,8 +386,8 @@ static int oqsx_get_hybrid_params(OQSX_KEY *key, OSSL_PARAM params[]) {
     const void *pq_privkey = NULL;
     uint32_t classical_pubkey_len = 0;
     uint32_t classical_privkey_len = 0;
-    int pq_pubkey_len = 0;
-    int pq_privkey_len = 0;
+    size_t pq_pubkey_len = 0;
+    size_t pq_privkey_len = 0;
     int idx_classic, idx_pq;
 
     if (oqsx_key_is_hybrid(key) != 1)
@@ -413,14 +413,20 @@ static int oqsx_get_hybrid_params(OQSX_KEY *key, OSSL_PARAM params[]) {
         DECODE_UINT32(classical_privkey_len, key->privkey);
     }
 
+    /* The PQ key lengths are the fixed lengths of the liboqs algorithm. */
     if (key->comp_pubkey != NULL && key->comp_pubkey[idx_pq] != NULL) {
         pq_pubkey = key->comp_pubkey[idx_pq];
-        pq_pubkey_len = key->pubkeylen - classical_pubkey_len - SIZE_OF_UINT32;
+        pq_pubkey_len =
+            key->keytype == KEY_TYPE_HYB_SIG
+                ? key->oqsx_provider_ctx.oqsx_qs_ctx.sig->length_public_key
+                : key->oqsx_provider_ctx.oqsx_qs_ctx.kem->length_public_key;
     }
     if (key->comp_privkey != NULL && key->privkey != NULL) {
         pq_privkey = key->comp_privkey[idx_pq];
         pq_privkey_len =
-            key->privkeylen - classical_privkey_len - SIZE_OF_UINT32;
+            key->keytype == KEY_TYPE_HYB_SIG
+                ? key->oqsx_provider_ctx.oqsx_qs_ctx.sig->length_secret_key
+                : key->oqsx_provider_ctx.oqsx_qs_ctx.kem->length_secret_key;
     }
 
     if ((p = OSSL_PARAM_locate(

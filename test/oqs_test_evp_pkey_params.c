@@ -598,6 +598,65 @@ err:
     return ret;
 }
 
+/** \brief Tests that EVP_PKEY_fromdata rejects private-key-only parameters
+ * when only EVP_PKEY_PUBLIC_KEY is selected.
+ *
+ * Regression test: previously oqsx_key_fromdata checked (pp1 == NULL &&
+ * pp2 == NULL), allowing a private-key-only OSSL_PARAM array to pass under
+ * public-key selection with both key->privkey and key->pubkey left NULL,
+ * triggering a NULL pointer dereference in oqsx_key_recreate_classickey.
+ *
+ * \returns 0 on success. */
+static int test_fromdata_privkey_only_public_selection(OSSL_LIB_CTX *libctx,
+                                                       const char *algname) {
+    EVP_PKEY_CTX *ctx = NULL;
+    EVP_PKEY *key = NULL, *copy = NULL;
+    OSSL_PARAM *todata_params = NULL;
+    const OSSL_PARAM *pp_priv = NULL;
+    OSSL_PARAM priv_only[2];
+    int ret = -1;
+
+    ctx = EVP_PKEY_CTX_new_from_name(libctx, algname, OQSPROV_PROPQ);
+    if (!ctx || EVP_PKEY_keygen_init(ctx) != 1 ||
+        EVP_PKEY_generate(ctx, &key) != 1) {
+        goto err;
+    }
+    EVP_PKEY_CTX_free(ctx);
+    ctx = NULL;
+
+    if (EVP_PKEY_todata(key, EVP_PKEY_PRIVATE_KEY, &todata_params) != 1) {
+        goto err;
+    }
+    pp_priv = OSSL_PARAM_locate_const(todata_params, OSSL_PKEY_PARAM_PRIV_KEY);
+    if (pp_priv == NULL) {
+        goto err;
+    }
+    priv_only[0] = *pp_priv;
+    priv_only[1] = OSSL_PARAM_construct_end();
+
+    ctx = EVP_PKEY_CTX_new_from_name(libctx, algname, OQSPROV_PROPQ);
+    if (!ctx || EVP_PKEY_fromdata_init(ctx) != 1) {
+        goto err;
+    }
+    if (EVP_PKEY_fromdata(ctx, &copy, EVP_PKEY_PUBLIC_KEY, priv_only) > 0 ||
+        copy != NULL) {
+        fprintf(stderr,
+                cRED "  fromdata-privkey-only-public: unexpectedly succeeded "
+                     "for %s" cNORM "\n",
+                algname);
+        goto err;
+    }
+    ERR_clear_error();
+    ret = 0;
+
+err:
+    EVP_PKEY_free(copy);
+    EVP_PKEY_free(key);
+    EVP_PKEY_CTX_free(ctx);
+    OSSL_PARAM_free(todata_params);
+    return ret;
+}
+
 /** \brief Tests the export/import capacity of an algorithm.
  *
  * \param libctx Top-level OpenSSL context.
@@ -675,6 +734,8 @@ int main(int argc, char **argv) {
 
     for (; algs->algorithm_names != NULL; ++algs) {
         test = test_export_data(libctx, algs->algorithm_names);
+        test = test || test_fromdata_privkey_only_public_selection(
+                           libctx, algs->algorithm_names);
         if (is_signature_algorithm_hybrid(algs->algorithm_names) ||
             is_kem_algorithm_hybrid(algs->algorithm_names)) {
             test = test || test_algorithm(libctx, algs->algorithm_names);

@@ -946,6 +946,11 @@ static int oqsx_key_recreate_classickey(OQSX_KEY *key, oqsx_key_op_t op) {
             goto rec_err;
         }
         if (op == KEY_OP_PUBLIC) {
+            if (key->pubkey == NULL || key->comp_pubkey == NULL ||
+                key->comp_pubkey[idx_classic] == NULL) {
+                ERR_raise(ERR_LIB_USER, OQSPROV_R_INVALID_ENCODING);
+                goto rec_err;
+            }
             const unsigned char *enc_pubkey = key->comp_pubkey[idx_classic];
             DECODE_UINT32(classical_pubkey_len, key->pubkey);
             if (classical_pubkey_len > key->evp_info->length_public_key) {
@@ -976,6 +981,11 @@ static int oqsx_key_recreate_classickey(OQSX_KEY *key, oqsx_key_op_t op) {
             }
         }
         if (op == KEY_OP_PRIVATE) {
+            if (key->privkey == NULL || key->comp_privkey == NULL ||
+                key->comp_privkey[idx_classic] == NULL) {
+                ERR_raise(ERR_LIB_USER, OQSPROV_R_INVALID_ENCODING);
+                goto rec_err;
+            }
             DECODE_UINT32(classical_privkey_len, key->privkey);
             if (classical_privkey_len > key->evp_info->length_private_key) {
                 ERR_raise(ERR_LIB_USER, OQSPROV_R_INVALID_ENCODING);
@@ -1410,8 +1420,8 @@ int oqsx_key_fromdata(OQSX_KEY *key, const OSSL_PARAM params[],
     OQS_KEY_PRINTF("OQSX Key from data called\n");
     pp1 = OSSL_PARAM_locate_const(params, OSSL_PKEY_PARAM_PRIV_KEY);
     pp2 = OSSL_PARAM_locate_const(params, OSSL_PKEY_PARAM_PUB_KEY);
-    // at least one parameter must be given
-    if (pp1 == NULL && pp2 == NULL) {
+    // at least one applicable key parameter must be given
+    if ((pp1 == NULL || !include_private) && pp2 == NULL) {
         ERR_raise(ERR_LIB_USER, OQSPROV_R_WRONG_PARAMETERS);
         return 0;
     }

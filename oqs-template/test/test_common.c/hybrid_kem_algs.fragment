@@ -9,3 +9,13 @@ const char *kHybridKEMAlgorithms[] = {
 {%- endfor %}
 NULL,
 };
+
+/** \brief Mapping of hybrid KEMs with the PQ naming in liboqs. */
+const oqs_naming_dict kOQSNameMapHybridKEMAlgorithms[] = {
+{%- for kem in config['kems'] %}
+  {%- for hybrid in kem['hybrids'] %}
+    { {{ kem['oqs_alg'] }}, "{% if 'standard_name' in hybrid %}{{hybrid['standard_name']}}{% else %}{{ hybrid['hybrid_group'] }}_{{ kem['name_group'] }}{% endif %}" },
+  {%- endfor %}
+{%- endfor %}
+    {NULL, NULL},
+};

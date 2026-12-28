@@ -136,6 +136,142 @@ static int test_sig_dupctx_alloc_failures(const char *algname) {
     return allocs > 0;
 }
 
+static int is_ec_hybrid_name(const char *name) {
+    return strncmp(name, "p256_", 5) == 0 || strncmp(name, "p384_", 5) == 0 ||
+           strncmp(name, "p521_", 5) == 0 || strncmp(name, "bp256_", 6) == 0 ||
+           strncmp(name, "bp384_", 6) == 0 || strncmp(name, "bp512_", 6) == 0 ||
+           strncmp(name, "SecP256r1", 9) == 0 ||
+           strncmp(name, "SecP384r1", 9) == 0 ||
+           strncmp(name, "SecP521r1", 9) == 0;
+}
+
+/* Returns 1 if tested & passed, 0 if skipped (unavailable), -1 on failure. */
+static int test_hybrid_classical_keygen_alloc_failures(const char *algname,
+                                                       int is_kem) {
+    EVP_PKEY_CTX *ctx = NULL;
+    EVP_PKEY *key = NULL;
+    long allocs = 0;
+    long injected = 0;
+    int failed = 0;
+
+    if (!alg_is_enabled(algname) || !OSSL_PROVIDER_available(libctx, "default"))
+        return 0;
+
+    /* Measure allocations strictly inside EVP_PKEY_generate(). */
+    if ((ctx = EVP_PKEY_CTX_new_from_name(libctx, algname, OQSPROV_PROPQ)) ==
+            NULL ||
+        EVP_PKEY_keygen_init(ctx) != 1) {
+        EVP_PKEY_CTX_free(ctx);
+        return 0;
+    }
+    target_file = "ec_kmgmt.c";
+    fail_nth = -1;
+    hits = 0;
+    if (EVP_PKEY_generate(ctx, &key) != 1) {
+        EVP_PKEY_free(key);
+        EVP_PKEY_CTX_free(ctx);
+        return 0;
+    }
+    allocs = hits;
+    EVP_PKEY_free(key);
+    EVP_PKEY_CTX_free(ctx);
+    key = NULL;
+    ctx = NULL;
+
+    if (allocs == 0)
+        return 0;
+
+    fprintf(stderr,
+            cGREEN "  Testing classical keygen alloc failures for %s "
+                   "(%ld allocs)\n" cNORM,
+            algname, allocs);
+
+    for (long i = 0; i < allocs; ++i) {
+        T((ctx = EVP_PKEY_CTX_new_from_name(libctx, algname, OQSPROV_PROPQ)) !=
+          NULL);
+        T(EVP_PKEY_keygen_init(ctx) == 1);
+        key = NULL;
+        target_file = "ec_kmgmt.c";
+        hits = 0;
+        fail_nth = i;
+        int ok = EVP_PKEY_generate(ctx, &key);
+        fail_nth = -1;
+        if (hits > i) {
+            injected++;
+        }
+        /* If an allocation failed during classical keygen, keygen must fail
+         * cleanly rather than returning a half-initialized hybrid key. */
+        if (hits > i && ok == 1) {
+            int broken = (key == NULL);
+            if (!broken) {
+                unsigned char *pub = NULL;
+                size_t publen = EVP_PKEY_get1_encoded_public_key(key, &pub);
+                if (publen == 0 || pub == NULL) {
+                    broken = 1;
+                } else if (!is_kem) {
+                    EVP_MD_CTX *mctx = EVP_MD_CTX_new();
+                    const unsigned char msg[] = "test";
+                    size_t siglen = 0;
+                    if (!mctx ||
+                        EVP_DigestSignInit_ex(mctx, NULL, NULL, libctx,
+                                              OQSPROV_PROPQ, key, NULL) != 1 ||
+                        EVP_DigestSign(mctx, NULL, &siglen, msg, sizeof(msg)) !=
+                            1) {
+                        broken = 1;
+                    } else {
+                        unsigned char *sig = malloc(siglen);
+                        if (!sig || EVP_DigestSign(mctx, sig, &siglen, msg,
+                                                   sizeof(msg)) != 1) {
+                            broken = 1;
+                        }
+                        free(sig);
+                    }
+                    EVP_MD_CTX_free(mctx);
+                } else {
+                    EVP_PKEY_CTX *ectx =
+                        EVP_PKEY_CTX_new_from_pkey(libctx, key, OQSPROV_PROPQ);
+                    size_t ctlen = 0, sslen = 0;
+                    if (!ectx || EVP_PKEY_encapsulate_init(ectx, NULL) != 1 ||
+                        EVP_PKEY_encapsulate(ectx, NULL, &ctlen, NULL,
+                                             &sslen) != 1) {
+                        broken = 1;
+                    } else {
+                        unsigned char *ct = malloc(ctlen);
+                        unsigned char *ss = malloc(sslen);
+                        if (!ct || !ss ||
+                            EVP_PKEY_encapsulate(ectx, ct, &ctlen, ss,
+                                                 &sslen) != 1) {
+                            broken = 1;
+                        }
+                        free(ct);
+                        free(ss);
+                    }
+                    EVP_PKEY_CTX_free(ectx);
+                }
+                OPENSSL_free(pub);
+            }
+            if (broken) {
+                fprintf(stderr,
+                        cRED "  Classical keygen alloc failure #%ld for %s "
+                             "returned success with broken key!\n" cNORM,
+                        i, algname);
+                failed = 1;
+            }
+        }
+        EVP_PKEY_free(key);
+        EVP_PKEY_CTX_free(ctx);
+        ERR_clear_error();
+    }
+    if (injected == 0) {
+        fprintf(stderr,
+                cRED "  No classical keygen allocation failure injected for "
+                     "%s\n" cNORM,
+                algname);
+        return -1;
+    }
+    return failed ? -1 : 1;
+}
+
 // This test is meant to crash with either a NULL pointer access or
 // some address sanitizer error if malloc failures aren't handled
 int main(int argc, char *argv[]) {
@@ -227,6 +363,46 @@ int main(int argc, char *argv[]) {
 
     if (dupctx_alg != NULL)
         work_done |= test_sig_dupctx_alloc_failures(dupctx_alg);
+
+    /* Exercise classical keygen failure return handling on one enabled EC
+     * hybrid sig and one enabled EC hybrid KEM (supports both STD builds using
+     * SecP256r1MLKEM* and full builds using p256_* / p384_* / p521_*). */
+    int hyb_sig_found = 0, hyb_kem_found = 0;
+    int hyb_sig_rc = 0, hyb_kem_rc = 0;
+    algs = OSSL_PROVIDER_query_operation(oqsprov, OSSL_OP_SIGNATURE,
+                                         &query_nocache);
+    for (; algs && algs->algorithm_names != NULL; ++algs) {
+        const char *name = algs->algorithm_names;
+        if (is_ec_hybrid_name(name) && alg_is_enabled(name)) {
+            hyb_sig_found = 1;
+            hyb_sig_rc = test_hybrid_classical_keygen_alloc_failures(name, 0);
+            if (hyb_sig_rc != 0)
+                break;
+        }
+    }
+    algs = OSSL_PROVIDER_query_operation(oqsprov, OSSL_OP_KEM, &query_nocache);
+    for (; algs && algs->algorithm_names != NULL; ++algs) {
+        const char *name = algs->algorithm_names;
+        if (is_ec_hybrid_name(name) && alg_is_enabled(name)) {
+            hyb_kem_found = 1;
+            hyb_kem_rc = test_hybrid_classical_keygen_alloc_failures(name, 1);
+            if (hyb_kem_rc != 0)
+                break;
+        }
+    }
+    if (hyb_sig_rc < 0 || hyb_kem_rc < 0)
+        exit(EXIT_FAILURE);
+    if (OSSL_PROVIDER_available(libctx, "default") &&
+        ((hyb_sig_found && hyb_sig_rc == 0) ||
+         (hyb_kem_found && hyb_kem_rc == 0))) {
+        fprintf(stderr,
+                cRED "  Hybrid classical keygen alloc test did not execute "
+                     "(sig_found=%d sig_rc=%d kem_found=%d kem_rc=%d)\n" cNORM,
+                hyb_sig_found, hyb_sig_rc, hyb_kem_found, hyb_kem_rc);
+        exit(EXIT_FAILURE);
+    }
+    if (hyb_sig_rc > 0 || hyb_kem_rc > 0)
+        work_done = 1;
 
     if (!work_done)
         fprintf(stderr,

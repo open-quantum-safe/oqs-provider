@@ -1705,7 +1705,7 @@ int oqsx_key_gen(OQSX_KEY *key) {
         pkey =
             oqsx_key_gen_evp_key_sig(key->oqsx_provider_ctx.oqsx_evp_ctx,
                                      key->libctx, key->pubkey, key->privkey, 1);
-        ON_ERR_GOTO(pkey == NULL, err_gen);
+        ON_ERR_SET_GOTO(pkey == NULL, ret, 1, err_gen);
         ret = !oqsx_key_set_composites(key, 0);
         ON_ERR_GOTO(ret, err_gen);
         OQS_KEY_PRINTF3("OQSKM: OQSX_KEY privkeylen %ld & pubkeylen: %ld\n",
@@ -1724,7 +1724,7 @@ int oqsx_key_gen(OQSX_KEY *key) {
 
         pkey = oqsx_key_gen_evp_key_kem(key, key->comp_pubkey[idx_classic],
                                         key->comp_privkey[idx_classic], 1);
-        ON_ERR_GOTO(pkey == NULL, err_gen);
+        ON_ERR_SET_GOTO(pkey == NULL, ret, 1, err_gen);
 
         OQS_KEY_PRINTF3("OQSKM: OQSX_KEY privkeylen %ld & pubkeylen: %ld\n",
                         key->privkeylen, key->pubkeylen);

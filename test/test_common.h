@@ -79,6 +79,13 @@ int does_signature_algorithm_support_ctx_str(const char *_alg_);
  * \returns 1 if hybrid, else 0. */
 int is_kem_algorithm_hybrid(const char *_alg_);
 
+/** \brief Gives the liboqs name of the PQ component of an hybrid algorithm.
+ *
+ * \param alg Hybrid signature or KEM algorithm name.
+ *
+ * \returns The liboqs algorithm name, or `NULL` if `alg` is unknown. */
+const char *get_hybrid_pq_oqsname(const char *_alg_);
+
 /** \brief Extracts an octet string from a parameter of an EVP_PKEY.
  *
  * \param key The EVP_PKEY;

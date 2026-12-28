@@ -1537,13 +1537,17 @@ static int oqsx_to_text(BIO *out, const void *key, int selection) {
             if (okey->numkeys > 1) { // hybrid key
                 char classic_label[200];
                 uint32_t classic_key_len = 0;
-                size_t fixed_pq_privkey_len =
-                    okey->oqsx_provider_ctx.oqsx_qs_ctx.kem->length_secret_key;
+                /* The PQ private key length is fixed by liboqs. */
+                size_t pq_privkey_len =
+                    okey->keytype == KEY_TYPE_HYB_SIG
+                        ? okey->oqsx_provider_ctx.oqsx_qs_ctx.sig
+                              ->length_secret_key
+                        : okey->oqsx_provider_ctx.oqsx_qs_ctx.kem
+                              ->length_secret_key;
                 size_t space_for_classical_privkey =
-                    okey->privkeylen - SIZE_OF_UINT32 - fixed_pq_privkey_len;
+                    okey->privkeylen - SIZE_OF_UINT32 - pq_privkey_len;
                 int idx_classic = okey->reverse_share ? okey->numkeys - 1 : 0;
                 int idx_pq = okey->reverse_share ? 0 : okey->numkeys - 1;
-                size_t pq_privkey_len;
 
                 sprintf(classic_label,
                         "%s key material:", OBJ_nid2sn(okey->evp_info->nid));
@@ -1552,10 +1556,6 @@ static int oqsx_to_text(BIO *out, const void *key, int selection) {
                     ERR_raise(ERR_LIB_USER, OQSPROV_R_INVALID_ENCODING);
                     return 0;
                 }
-                pq_privkey_len =
-                    okey->reverse_share
-                        ? fixed_pq_privkey_len
-                        : okey->privkeylen - classic_key_len - SIZE_OF_UINT32;
                 if (!print_labeled_buf(out, classic_label,
                                        okey->comp_privkey[idx_classic],
                                        classic_key_len))
@@ -1578,23 +1578,22 @@ static int oqsx_to_text(BIO *out, const void *key, int selection) {
             if (okey->numkeys > 1) { // hybrid key
                 char classic_label[200];
                 uint32_t classic_key_len = 0;
-                size_t fixed_pq_pubkey_len =
-                    okey->oqsx_provider_ctx.oqsx_qs_ctx.kem->length_public_key;
+                /* The PQ public key length is fixed by liboqs. */
+                size_t pq_pubkey_len = okey->keytype == KEY_TYPE_HYB_SIG
+                                           ? okey->oqsx_provider_ctx.oqsx_qs_ctx
+                                                 .sig->length_public_key
+                                           : okey->oqsx_provider_ctx.oqsx_qs_ctx
+                                                 .kem->length_public_key;
                 size_t space_for_classical_pubkey =
-                    okey->pubkeylen - SIZE_OF_UINT32 - fixed_pq_pubkey_len;
+                    okey->pubkeylen - SIZE_OF_UINT32 - pq_pubkey_len;
                 int idx_classic = okey->reverse_share ? okey->numkeys - 1 : 0;
                 int idx_pq = okey->reverse_share ? 0 : okey->numkeys - 1;
-                size_t pq_pubkey_len;
 
                 DECODE_UINT32(classic_key_len, okey->pubkey);
                 if (classic_key_len > space_for_classical_pubkey) {
                     ERR_raise(ERR_LIB_USER, OQSPROV_R_INVALID_ENCODING);
                     return 0;
                 }
-                pq_pubkey_len =
-                    okey->reverse_share
-                        ? fixed_pq_pubkey_len
-                        : okey->pubkeylen - classic_key_len - SIZE_OF_UINT32;
                 sprintf(classic_label,
                         "%s key material:", OBJ_nid2sn(okey->evp_info->nid));
                 if (!print_labeled_buf(out, classic_label,

@@ -190,6 +190,52 @@ const char *kHybridKEMAlgorithms[] = {
     "p256_hqc1",           "x25519_hqc1",
     "p384_hqc3",           "x448_hqc3",
     "p521_hqc5",           NULL,
+};
+
+/** \brief Mapping of hybrid KEMs with the PQ naming in liboqs. */
+const oqs_naming_dict kOQSNameMapHybridKEMAlgorithms[] = {
+    {OQS_KEM_alg_efrodokem_640_aes, "p256_efrodo640aes"},
+    {OQS_KEM_alg_efrodokem_640_aes, "x25519_efrodo640aes"},
+    {OQS_KEM_alg_efrodokem_640_shake, "p256_efrodo640shake"},
+    {OQS_KEM_alg_efrodokem_640_shake, "x25519_efrodo640shake"},
+    {OQS_KEM_alg_efrodokem_976_aes, "p384_efrodo976aes"},
+    {OQS_KEM_alg_efrodokem_976_aes, "x448_efrodo976aes"},
+    {OQS_KEM_alg_efrodokem_976_shake, "p384_efrodo976shake"},
+    {OQS_KEM_alg_efrodokem_976_shake, "x448_efrodo976shake"},
+    {OQS_KEM_alg_efrodokem_1344_aes, "p521_efrodo1344aes"},
+    {OQS_KEM_alg_efrodokem_1344_shake, "p521_efrodo1344shake"},
+    {OQS_KEM_alg_frodokem_640_aes, "p256_frodo640aes"},
+    {OQS_KEM_alg_frodokem_640_aes, "x25519_frodo640aes"},
+    {OQS_KEM_alg_frodokem_640_shake, "p256_frodo640shake"},
+    {OQS_KEM_alg_frodokem_640_shake, "x25519_frodo640shake"},
+    {OQS_KEM_alg_frodokem_976_aes, "p384_frodo976aes"},
+    {OQS_KEM_alg_frodokem_976_aes, "x448_frodo976aes"},
+    {OQS_KEM_alg_frodokem_976_shake, "p384_frodo976shake"},
+    {OQS_KEM_alg_frodokem_976_shake, "x448_frodo976shake"},
+    {OQS_KEM_alg_frodokem_1344_aes, "p521_frodo1344aes"},
+    {OQS_KEM_alg_frodokem_1344_shake, "p521_frodo1344shake"},
+    {OQS_KEM_alg_ml_kem_512, "SecP256r1MLKEM512"},
+    {OQS_KEM_alg_ml_kem_512, "x25519_mlkem512"},
+    {OQS_KEM_alg_ml_kem_512, "bp256_mlkem512"},
+    {OQS_KEM_alg_ml_kem_768, "p384_mlkem768"},
+    {OQS_KEM_alg_ml_kem_768, "x448_mlkem768"},
+    {OQS_KEM_alg_ml_kem_768, "bp384_mlkem768"},
+    {OQS_KEM_alg_ml_kem_768, "X25519MLKEM768"},
+    {OQS_KEM_alg_ml_kem_768, "SecP256r1MLKEM768"},
+    {OQS_KEM_alg_ml_kem_1024, "p521_mlkem1024"},
+    {OQS_KEM_alg_ml_kem_1024, "SecP384r1MLKEM1024"},
+    {OQS_KEM_alg_ml_kem_1024, "bp512_mlkem1024"},
+    {OQS_KEM_alg_bike_l1, "p256_bikel1"},
+    {OQS_KEM_alg_bike_l1, "x25519_bikel1"},
+    {OQS_KEM_alg_bike_l3, "p384_bikel3"},
+    {OQS_KEM_alg_bike_l3, "x448_bikel3"},
+    {OQS_KEM_alg_bike_l5, "p521_bikel5"},
+    {OQS_KEM_alg_hqc_1, "p256_hqc1"},
+    {OQS_KEM_alg_hqc_1, "x25519_hqc1"},
+    {OQS_KEM_alg_hqc_3, "p384_hqc3"},
+    {OQS_KEM_alg_hqc_3, "x448_hqc3"},
+    {OQS_KEM_alg_hqc_5, "p521_hqc5"},
+    {NULL, NULL},
 }; ///// OQS_TEMPLATE_FRAGMENT_HYBRID_KEM_ALGS_END
 
 void hexdump(const void *ptr, size_t len) {
@@ -287,6 +333,23 @@ int is_signature_algorithm_hybrid(const char *_alg_) {
 
 int is_kem_algorithm_hybrid(const char *_alg_) {
     return is_string_in_list(kHybridKEMAlgorithms, _alg_);
+}
+
+const char *get_hybrid_pq_oqsname(const char *_alg_) {
+    unsigned int i;
+
+    if (is_signature_algorithm_hybrid(_alg_)) {
+        for (i = 0; i < SIGS_DICT_LEN; i++) {
+            if (strcmp(kOQSNameMapSignatureAlgorithms[i].alg_name, _alg_) == 0)
+                return kOQSNameMapSignatureAlgorithms[i].oqsname;
+        }
+    } else if (is_kem_algorithm_hybrid(_alg_)) {
+        for (i = 0; kOQSNameMapHybridKEMAlgorithms[i].alg_name != NULL; i++) {
+            if (strcmp(kOQSNameMapHybridKEMAlgorithms[i].alg_name, _alg_) == 0)
+                return kOQSNameMapHybridKEMAlgorithms[i].oqsname;
+        }
+    }
+    return NULL;
 }
 
 #if defined OQS_VERSION_MINOR &&                                               \

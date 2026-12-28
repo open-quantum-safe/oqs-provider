@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 AND MIT
 
+#include <openssl/bio.h>
 #include <openssl/core_names.h>
 #include <openssl/crypto.h>
+#include <openssl/encoder.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/provider.h>
@@ -178,6 +180,173 @@ out:
     return ret;
 }
 
+/** \brief Checks that the quantum-resistant keys extracted from an hybrid key
+ * have the key lengths of the liboqs algorithm of that hybrid.
+ *
+ * \param algname The hybrid algorithm name.
+ * \param pq The quantum-resistant keypair.
+ *
+ * \returns 0 on success. */
+static int pq_keypair_has_liboqs_lengths(const char *algname,
+                                         const struct KeyPair *pq) {
+    const char *oqsname = get_hybrid_pq_oqsname(algname);
+    size_t pubkey_len, privkey_len;
+
+    if (oqsname == NULL) {
+        fprintf(stderr, cRED "no liboqs algorithm known for %s" cNORM "\n",
+                algname);
+        return -1;
+    }
+    if (is_signature_algorithm_hybrid(algname)) {
+        OQS_SIG *sig = OQS_SIG_new(oqsname);
+
+        if (sig == NULL) {
+            fprintf(stderr, cRED "`OQS_SIG_new` failed for %s" cNORM "\n",
+                    oqsname);
+            return -1;
+        }
+        pubkey_len = sig->length_public_key;
+        privkey_len = sig->length_secret_key;
+        OQS_SIG_free(sig);
+    } else {
+        OQS_KEM *kem = OQS_KEM_new(oqsname);
+
+        if (kem == NULL) {
+            fprintf(stderr, cRED "`OQS_KEM_new` failed for %s" cNORM "\n",
+                    oqsname);
+            return -1;
+        }
+        pubkey_len = kem->length_public_key;
+        privkey_len = kem->length_secret_key;
+        OQS_KEM_free(kem);
+    }
+    if (pq->pubkey_len != pubkey_len || pq->privkey_len != privkey_len) {
+        fprintf(stderr,
+                cRED "%s: expected %zu/%zu byte(s) for the %s public/private "
+                     "keys, got %zu/%zu" cNORM "\n",
+                algname, pubkey_len, privkey_len, oqsname, pq->pubkey_len,
+                pq->privkey_len);
+        return -1;
+    }
+    return 0;
+}
+
+/** \brief Parses the hexdump that follows a label in a TEXT encoding.
+ *
+ * \param text The NUL-terminated TEXT encoding.
+ * \param label The label, e.g. "PQ key material:".
+ * \param[out] buf Out buffer, to free with `free`.
+ * \param[out] buf_len Number of bytes parsed.
+ *
+ * \returns A pointer past the parsed hexdump, or `NULL` if the label was not
+ * found or an error occurred. */
+static const char *text_parse_labeled_buf(const char *text, const char *label,
+                                          uint8_t **buf, size_t *buf_len) {
+    const char *p = strstr(text, label);
+    size_t cap = 0;
+    unsigned int byte;
+    int n;
+
+    *buf = NULL;
+    *buf_len = 0;
+    if (p == NULL) {
+        return NULL;
+    }
+    p += strlen(label);
+    if (*p == '\n') {
+        ++p;
+    }
+    /* Each line of the hexdump is indented by 4 spaces. */
+    while (strncmp(p, "    ", 4) == 0) {
+        p += 4;
+        while (sscanf(p, "%2x%n", &byte, &n) == 1 && n == 2) {
+            if (*buf_len == cap) {
+                uint8_t *tmp;
+
+                cap = cap ? 2 * cap : 256;
+                if (!(tmp = realloc(*buf, cap))) {
+                    free(*buf);
+                    *buf = NULL;
+                    return NULL;
+                }
+                *buf = tmp;
+            }
+            (*buf)[(*buf_len)++] = (uint8_t)byte;
+            p += 2;
+            if (*p == ':') {
+                ++p;
+            }
+        }
+        if (*p == '\n') {
+            ++p;
+        }
+    }
+    return p;
+}
+
+/** \brief Checks that the PQ key printed by the TEXT encoder of an hybrid key
+ * is the PQ key given by the matching `OQS_HYBRID_PKEY_PARAM_PQ_*` param.
+ *
+ * \param key The hybrid key.
+ * \param private Indicates if the private (1) or public (0) key is checked.
+ * \param pq_key The PQ key from the param.
+ * \param pq_key_len The length of `pq_key`, in bytes.
+ *
+ * \returns 0 on success. */
+static int text_pq_key_matches(const EVP_PKEY *key, int private,
+                               const uint8_t *pq_key, size_t pq_key_len) {
+    const char *which = private ? "private" : "public";
+    OSSL_ENCODER_CTX *ectx;
+    int has_text_encoder;
+    BIO *bio;
+    char *text;
+    uint8_t *buf = NULL;
+    size_t buf_len;
+    int ret = -1;
+
+    /* Some keys have no TEXT encoder, e.g. without OQS_KEM_ENCODERS. */
+    ectx = OSSL_ENCODER_CTX_new_for_pkey(
+        key, private ? EVP_PKEY_KEYPAIR : EVP_PKEY_PUBLIC_KEY, "TEXT", NULL,
+        NULL);
+    has_text_encoder =
+        ectx != NULL && OSSL_ENCODER_CTX_get_num_encoders(ectx) > 0;
+    OSSL_ENCODER_CTX_free(ectx);
+    if (!has_text_encoder) {
+        return 0;
+    }
+
+    if (!(bio = BIO_new(BIO_s_mem()))) {
+        return -1;
+    }
+    if ((private ? EVP_PKEY_print_private(bio, key, 0, NULL)
+                 : EVP_PKEY_print_public(bio, key, 0, NULL)) != 1 ||
+        BIO_write(bio, "", 1) != 1 || BIO_get_mem_data(bio, &text) <= 0) {
+        fprintf(stderr, cRED "failed to print the %s key as TEXT" cNORM "\n",
+                which);
+        goto out;
+    }
+    if (!text_parse_labeled_buf(text, "PQ key material:", &buf, &buf_len)) {
+        fprintf(stderr,
+                cRED "PQ key material not found in the TEXT encoding of the "
+                     "%s key" cNORM "\n",
+                which);
+        goto out;
+    }
+    if (buf_len != pq_key_len || memcmp(buf, pq_key, buf_len) != 0) {
+        fprintf(stderr,
+                cRED "TEXT encoding: got a %zu byte(s) PQ %s key, expected "
+                     "%zu byte(s) matching the PQ %s key param" cNORM "\n",
+                buf_len, which, pq_key_len, which);
+        goto out;
+    }
+    ret = 0;
+
+out:
+    free(buf);
+    BIO_free(bio);
+    return ret;
+}
+
 /** \brief Extracts the combination of classical+hybrid keys from an hybrid
  * key.
  *
@@ -302,10 +471,13 @@ static int keypairs_verify_consistency(const struct KeyPair *classical,
                           &n)) {
         goto out;
     }
-    if (n != comb->privkey_len) {
+    /* The full private key buffer has room for the largest encoding of the
+     * classical key; a shorter classical key (e.g. RSA) leaves unused bytes
+     * at its end, so only its first `n` bytes are compared. */
+    if (n > comb->privkey_len) {
         fprintf(stderr,
-                "expected %#zx byte(s) for reconstitution of privkey, "
-                "got %#zx\n",
+                "expected at most %#zx byte(s) for reconstitution of "
+                "privkey, got %#zx\n",
                 comb->privkey_len, n);
         goto free_reconstitute;
     }
@@ -362,6 +534,17 @@ static int test_algorithm(OSSL_LIB_CTX *libctx, const char *algname) {
 
     if (private_key_params_get_pq_keys(private_key, &pq_keypair)) {
         goto free_classical_keypair;
+    }
+
+    if (pq_keypair_has_liboqs_lengths(algname, &pq_keypair)) {
+        goto free_pq_keypair;
+    }
+
+    if (text_pq_key_matches(private_key, 1, pq_keypair.privkey,
+                            pq_keypair.privkey_len) ||
+        text_pq_key_matches(private_key, 0, pq_keypair.pubkey,
+                            pq_keypair.pubkey_len)) {
+        goto free_pq_keypair;
     }
 
     if (private_key_params_get_full_keys(private_key, &full_keypair)) {

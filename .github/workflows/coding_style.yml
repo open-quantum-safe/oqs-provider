@@ -24,6 +24,9 @@ jobs:
       - name: Check coding style using clang-format
         run: ./scripts/do_code_format.sh
 
+      - name: Test the ALGORITHMS.md check
+        run: python3 scripts/test_check_algorithms.py
+
       - name: Verify nothing changes on re-generate code
         run: |
           git config --global user.name "ciuser" && \

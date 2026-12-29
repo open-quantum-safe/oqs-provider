@@ -100,8 +100,10 @@ standardized hybrid algorithm that OpenSSL ships natively (currently the hybrid
 KEMs `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`).
 A hybrid remains available through `oqsprovider` as long as OpenSSL does not
 implement that specific combination, even when one of its components is
-standardized: for example, `x25519_mlkem512` and `p256_mlkem512` stay available
-even though OpenSSL provides their `ML-KEM-512` component. And for the
+standardized: for example, `x25519_mlkem512` stays available even though OpenSSL
+provides its `ML-KEM-512` component. The exception is `SecP256r1MLKEM512`
+(formerly `p256_mlkem512`): from OpenSSL 4.0 it is not available via
+`oqsprovider`, although OpenSSL 4.0 and 4.1 do not implement it. And for the
 avoidance of doubt, the cryptographic logic for these standardized PQ algorithms
 in the hybrid case is delivered by `liboqs`, not by OpenSSL's default provider.
 

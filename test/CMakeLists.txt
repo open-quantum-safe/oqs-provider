@@ -281,6 +281,20 @@ if (NOT WIN32)
   target_link_libraries(oqs_test_multi_thread PRIVATE Threads::Threads)
 endif()
 
+# Prints the registered algorithms for scripts/check_algorithms.py. The test
+# only checks that this works, not the list itself.
+add_test(
+    NAME oqs_list_algorithms
+    COMMAND oqs_list_algorithms
+            "oqsprovider"
+            "${CMAKE_CURRENT_SOURCE_DIR}/oqs.cnf"
+)
+set_tests_properties(oqs_list_algorithms
+    PROPERTIES ENVIRONMENT "OPENSSL_MODULES=${OQS_PROV_BINARY_DIR}"
+)
+add_executable(oqs_list_algorithms oqs_list_algorithms.c test_common.c)
+target_link_libraries(oqs_list_algorithms PRIVATE ${OPENSSL_CRYPTO_LIBRARY} OQS::oqs ${OQS_ADDL_SOCKET_LIBS} ${REQ_LIBS_T})
+
 if (OQS_PROVIDER_BUILD_STATIC)
   targets_set_static_provider(oqs_test_multi_thread)
   targets_set_static_provider(oqs_test_signatures
@@ -295,5 +309,6 @@ if (OQS_PROVIDER_BUILD_STATIC)
     oqs_test_alloc_failures
     oqs_test_privkey_cleanse
     oqs_test_cede_hybrids
+    oqs_list_algorithms
   )
 endif()

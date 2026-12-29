@@ -23,7 +23,7 @@ This is version 0.13.0 of oqs-provider which continues from the earlier 0.12.0 r
 
 ### Deprecation notices
 
-* Following OpenSSL's support policy, oqsprovider 0.14.0 will require OpenSSL 3.5 or later (#898). On all these versions, the OpenSSL default provider serves ML-KEM, ML-DSA and SLH-DSA, and the hybrid TLS groups X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024, under the same names and identifiers. oqsprovider already leaves them to the default provider there, so 0.14.0 will remove them. Other hybrids built on these algorithms, such as p384_mlkem768, are not part of this notice.
+* Following OpenSSL's support policy, oqsprovider 0.14.0 will require OpenSSL 3.5 or later (#898). On all these versions, the OpenSSL default provider serves ML-KEM, ML-DSA and SLH-DSA, and the hybrid TLS groups X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024. oqsprovider already leaves them to the default provider there, so 0.14.0 will remove them. Other hybrids built on these algorithms, such as p384_mlkem768, are not part of this notice.
 
 Previous Release Notes
 ======================

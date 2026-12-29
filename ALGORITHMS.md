@@ -13,7 +13,7 @@ The following list of algorithms may change when loading oqsprovider (version >=
 
 Also available is an environment-variable driven mechanism to disable operation of all hybrid (classic+PQ) algorithms: This can be facilitated by setting the environment variable "OQS_CEDE_HYBRIDS".
 
-The "OpenSSL x.y" columns below show which provider serves an algorithm when `oqsprovider` is loaded in that OpenSSL release: `oqsprovider`, OpenSSL's `default` provider, `both` or `none`. `-` means not recorded, e.g., because the algorithm is disabled by default. [scripts/check_algorithms.py](scripts/check_algorithms.py) checks and updates these columns. In the code point table the columns refer to use in TLS, in the OID table to the signature algorithm itself: e.g., SLH-DSA is served by `default` from OpenSSL 3.5 but is usable in TLS only from 4.1.
+The "OpenSSL x.y" columns below show which provider serves an algorithm when `oqsprovider` is loaded in that OpenSSL release: `oqsprovider`, OpenSSL's `default` provider, `both` or `none`. `-` means not recorded, e.g., because the algorithm is disabled by default. The environment variable is shown as `-` if `oqsprovider` serves the algorithm in none of these releases, as the ID cannot be changed then. [scripts/check_algorithms.py](scripts/check_algorithms.py) checks and updates these columns. In the code point table the columns refer to use in TLS, in the OID table to the signature algorithm itself: e.g., SLH-DSA is served by `default` from OpenSSL 3.5 but is usable in TLS only from 4.1.
 
 # Code points / algorithm IDs
 
@@ -52,19 +52,19 @@ The "OpenSSL x.y" columns below show which provider serves an algorithm when `oq
 | p521_frodo1344aes | 65072 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P521_FRODO1344AES |
 | frodo1344shake | 65073 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_FRODO1344SHAKE |
 | p521_frodo1344shake | 65074 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P521_FRODO1344SHAKE |
-| mlkem512 | 512 | Yes | default | default | default | OQS_CODEPOINT_MLKEM512 |
+| mlkem512 | 512 | Yes | default | default | default | - |
 | SecP256r1MLKEM512 | 0x11e9 | Yes | oqsprovider | none | none | OQS_CODEPOINT_SECP256R1MLKEM512 |
 | x25519_mlkem512 | 0x11ea | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_X25519_MLKEM512 |
 | bp256_mlkem512 | 65056 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_BP256_MLKEM512 |
-| mlkem768 | 513 | Yes | default | default | default | OQS_CODEPOINT_MLKEM768 |
+| mlkem768 | 513 | Yes | default | default | default | - |
 | p384_mlkem768 | 65083 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P384_MLKEM768 |
 | x448_mlkem768 | 65084 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_X448_MLKEM768 |
 | bp384_mlkem768 | 65057 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_BP384_MLKEM768 |
-| X25519MLKEM768 | 0x11ec | Yes | default | default | default | OQS_CODEPOINT_X25519MLKEM768 |
-| SecP256r1MLKEM768 | 0x11eb | Yes | default | default | default | OQS_CODEPOINT_SECP256R1MLKEM768 |
-| mlkem1024 | 514 | Yes | default | default | default | OQS_CODEPOINT_MLKEM1024 |
+| X25519MLKEM768 | 0x11ec | Yes | default | default | default | - |
+| SecP256r1MLKEM768 | 0x11eb | Yes | default | default | default | - |
+| mlkem1024 | 514 | Yes | default | default | default | - |
 | p521_mlkem1024 | 65085 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P521_MLKEM1024 |
-| SecP384r1MLKEM1024 | 0x11ED | Yes | default | default | default | OQS_CODEPOINT_SECP384R1MLKEM1024 |
+| SecP384r1MLKEM1024 | 0x11ED | Yes | default | default | default | - |
 | bp512_mlkem1024 | 65058 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_BP512_MLKEM1024 |
 | bikel1 | 65040 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_BIKEL1 |
 | p256_bikel1 | 65041 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P256_BIKEL1 |
@@ -82,12 +82,12 @@ The "OpenSSL x.y" columns below show which provider serves an algorithm when `oq
 | x448_hqc3 | 65091 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_X448_HQC3 |
 | hqc5 | 65092 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_HQC5 |
 | p521_hqc5 | 65093 | Yes | oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P521_HQC5 |
-| mldsa44 | 0x0904 |Yes| default | default | default | OQS_CODEPOINT_MLDSA44|
+| mldsa44 | 0x0904 |Yes| default | default | default | -|
 | p256_mldsa44 | 0xff06 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P256_MLDSA44|
 | rsa3072_mldsa44 | 0xff07 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_RSA3072_MLDSA44|
-| mldsa65 | 0x0905 |Yes| default | default | default | OQS_CODEPOINT_MLDSA65|
+| mldsa65 | 0x0905 |Yes| default | default | default | -|
 | p384_mldsa65 | 0xff08 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P384_MLDSA65|
-| mldsa87 | 0x0906 |Yes| default | default | default | OQS_CODEPOINT_MLDSA87|
+| mldsa87 | 0x0906 |Yes| default | default | default | -|
 | p521_mldsa87 | 0xff09 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P521_MLDSA87|
 | falcon512 | 0xfed7 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_FALCON512|
 | p256_falcon512 | 0xfed8 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P256_FALCON512|
@@ -130,18 +130,18 @@ The "OpenSSL x.y" columns below show which provider serves an algorithm when `oq
 | p521_snova5b | 0xff92 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P521_SNOVA5B|
 | snova5s | 0xff93 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_SNOVA5S|
 | p521_snova5s | 0xff94 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P521_SNOVA5S|
-| slhdsasha2128s | 0x0911 |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHA2128S|
-| slhdsasha2128f | 0x0912 |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHA2128F|
-| slhdsasha2192s | 0x0913 |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHA2192S|
-| slhdsasha2192f | 0x0914 |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHA2192F|
-| slhdsasha2256s | 0x0915 |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHA2256S|
-| slhdsasha2256f | 0x0916 |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHA2256F|
-| slhdsashake128s | 0x0917 |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHAKE128S|
-| slhdsashake128f | 0x0918 |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHAKE128F|
-| slhdsashake192s | 0x0919 |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHAKE192S|
-| slhdsashake192f | 0x091A |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHAKE192F|
-| slhdsashake256s | 0x091B |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHAKE256S|
-| slhdsashake256f | 0x091C |Yes| none | none | default | OQS_CODEPOINT_SLHDSASHAKE256F|
+| slhdsasha2128s | 0x0911 |Yes| none | none | default | -|
+| slhdsasha2128f | 0x0912 |Yes| none | none | default | -|
+| slhdsasha2192s | 0x0913 |Yes| none | none | default | -|
+| slhdsasha2192f | 0x0914 |Yes| none | none | default | -|
+| slhdsasha2256s | 0x0915 |Yes| none | none | default | -|
+| slhdsasha2256f | 0x0916 |Yes| none | none | default | -|
+| slhdsashake128s | 0x0917 |Yes| none | none | default | -|
+| slhdsashake128f | 0x0918 |Yes| none | none | default | -|
+| slhdsashake192s | 0x0919 |Yes| none | none | default | -|
+| slhdsashake192f | 0x091A |Yes| none | none | default | -|
+| slhdsashake256s | 0x091B |Yes| none | none | default | -|
+| slhdsashake256f | 0x091C |Yes| none | none | default | -|
 | mqom3cat1gf16fastct | 0xff99 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_MQOM3CAT1GF16FASTCT|
 | p256_mqom3cat1gf16fastct | 0xff9a |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_P256_MQOM3CAT1GF16FASTCT|
 | mqom3cat3gf16fastct | 0xffa5 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_CODEPOINT_MQOM3CAT3GF16FASTCT|
@@ -201,12 +201,12 @@ discussed in https://github.com/open-quantum-safe/oqs-provider/issues/351.
 <!--- OQS_TEMPLATE_FRAGMENT_OIDS_START -->
 |Algorithm name |    default OID    | enabled | OpenSSL 3.5 | OpenSSL 4.0 | OpenSSL 4.1 | environment variable |
 |---------------|:-----------------:|:-------:|:-----------:|:-----------:|:-----------:|----------------------|
-| mldsa44 | 2.16.840.1.101.3.4.3.17 |Yes| default | default | default | OQS_OID_MLDSA44|
+| mldsa44 | 2.16.840.1.101.3.4.3.17 |Yes| default | default | default | -|
 | p256_mldsa44 | 1.3.9999.7.5 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_OID_P256_MLDSA44|
 | rsa3072_mldsa44 | 1.3.9999.7.6 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_OID_RSA3072_MLDSA44|
-| mldsa65 | 2.16.840.1.101.3.4.3.18 |Yes| default | default | default | OQS_OID_MLDSA65|
+| mldsa65 | 2.16.840.1.101.3.4.3.18 |Yes| default | default | default | -|
 | p384_mldsa65 | 1.3.9999.7.7 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_OID_P384_MLDSA65|
-| mldsa87 | 2.16.840.1.101.3.4.3.19 |Yes| default | default | default | OQS_OID_MLDSA87|
+| mldsa87 | 2.16.840.1.101.3.4.3.19 |Yes| default | default | default | -|
 | p521_mldsa87 | 1.3.9999.7.8 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_OID_P521_MLDSA87|
 | falcon512 | 1.3.9999.3.11 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_OID_FALCON512|
 | p256_falcon512 | 1.3.9999.3.12 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_OID_P256_FALCON512|
@@ -302,18 +302,18 @@ discussed in https://github.com/open-quantum-safe/oqs-provider/issues/351.
 | p521_snova5ba | 1.3.9999.10.17.4 |No| - | - | - | OQS_OID_P521_SNOVA5BA|
 | snova5sa | 1.3.6.1.4.1.22554.2.11.53.3 |No| - | - | - | OQS_OID_SNOVA5SA|
 | p521_snova5sa | 1.3.9999.10.18.4 |No| - | - | - | OQS_OID_P521_SNOVA5SA|
-| slhdsasha2128s | 2.16.840.1.101.3.4.3.20 |Yes| default | default | default | OQS_OID_SLHDSASHA2128S|
-| slhdsasha2128f | 2.16.840.1.101.3.4.3.21 |Yes| default | default | default | OQS_OID_SLHDSASHA2128F|
-| slhdsasha2192s | 2.16.840.1.101.3.4.3.22 |Yes| default | default | default | OQS_OID_SLHDSASHA2192S|
-| slhdsasha2192f | 2.16.840.1.101.3.4.3.23 |Yes| default | default | default | OQS_OID_SLHDSASHA2192F|
-| slhdsasha2256s | 2.16.840.1.101.3.4.3.24 |Yes| default | default | default | OQS_OID_SLHDSASHA2256S|
-| slhdsasha2256f | 2.16.840.1.101.3.4.3.25 |Yes| default | default | default | OQS_OID_SLHDSASHA2256F|
-| slhdsashake128s | 2.16.840.1.101.3.4.3.26 |Yes| default | default | default | OQS_OID_SLHDSASHAKE128S|
-| slhdsashake128f | 2.16.840.1.101.3.4.3.27 |Yes| default | default | default | OQS_OID_SLHDSASHAKE128F|
-| slhdsashake192s | 2.16.840.1.101.3.4.3.28 |Yes| default | default | default | OQS_OID_SLHDSASHAKE192S|
-| slhdsashake192f | 2.16.840.1.101.3.4.3.29 |Yes| default | default | default | OQS_OID_SLHDSASHAKE192F|
-| slhdsashake256s | 2.16.840.1.101.3.4.3.30 |Yes| default | default | default | OQS_OID_SLHDSASHAKE256S|
-| slhdsashake256f | 2.16.840.1.101.3.4.3.31 |Yes| default | default | default | OQS_OID_SLHDSASHAKE256F|
+| slhdsasha2128s | 2.16.840.1.101.3.4.3.20 |Yes| default | default | default | -|
+| slhdsasha2128f | 2.16.840.1.101.3.4.3.21 |Yes| default | default | default | -|
+| slhdsasha2192s | 2.16.840.1.101.3.4.3.22 |Yes| default | default | default | -|
+| slhdsasha2192f | 2.16.840.1.101.3.4.3.23 |Yes| default | default | default | -|
+| slhdsasha2256s | 2.16.840.1.101.3.4.3.24 |Yes| default | default | default | -|
+| slhdsasha2256f | 2.16.840.1.101.3.4.3.25 |Yes| default | default | default | -|
+| slhdsashake128s | 2.16.840.1.101.3.4.3.26 |Yes| default | default | default | -|
+| slhdsashake128f | 2.16.840.1.101.3.4.3.27 |Yes| default | default | default | -|
+| slhdsashake192s | 2.16.840.1.101.3.4.3.28 |Yes| default | default | default | -|
+| slhdsashake192f | 2.16.840.1.101.3.4.3.29 |Yes| default | default | default | -|
+| slhdsashake256s | 2.16.840.1.101.3.4.3.30 |Yes| default | default | default | -|
+| slhdsashake256f | 2.16.840.1.101.3.4.3.31 |Yes| default | default | default | -|
 | mqom3cat1gf16fastct | 1.3.9999.11.1.9 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_OID_MQOM3CAT1GF16FASTCT|
 | p256_mqom3cat1gf16fastct | 1.3.9999.11.1.10 |Yes| oqsprovider | oqsprovider | oqsprovider | OQS_OID_P256_MQOM3CAT1GF16FASTCT|
 | mqom3cat1gf16fastot | 1.3.9999.11.1.11 |No| - | - | - | OQS_OID_MQOM3CAT1GF16FASTOT|
@@ -501,19 +501,19 @@ If [OQS_KEM_ENCODERS](CONFIGURE.md#OQS_KEM_ENCODERS) is enabled the following li
 | p521_frodo1344aes | NULL | OQS_OID_P521_FRODO1344AES
 | frodo1344shake | NULL | OQS_OID_FRODO1344SHAKE
 | p521_frodo1344shake | NULL | OQS_OID_P521_FRODO1344SHAKE
-| mlkem512 | 2.16.840.1.101.3.4.4.1 | OQS_OID_MLKEM512
+| mlkem512 | 2.16.840.1.101.3.4.4.1 | -
 | SecP256r1MLKEM512 | NULL | OQS_OID_SECP256R1MLKEM512
 | x25519_mlkem512 | NULL | OQS_OID_X25519_MLKEM512
 | bp256_mlkem512 | NULL | OQS_OID_BP256_MLKEM512
-| mlkem768 | 2.16.840.1.101.3.4.4.2 | OQS_OID_MLKEM768
+| mlkem768 | 2.16.840.1.101.3.4.4.2 | -
 | p384_mlkem768 | NULL | OQS_OID_P384_MLKEM768
 | x448_mlkem768 | NULL | OQS_OID_X448_MLKEM768
 | bp384_mlkem768 | NULL | OQS_OID_BP384_MLKEM768
-| X25519MLKEM768 | NULL | OQS_OID_X25519MLKEM768
-| SecP256r1MLKEM768 | NULL | OQS_OID_SECP256R1MLKEM768
-| mlkem1024 | 2.16.840.1.101.3.4.4.3 | OQS_OID_MLKEM1024
+| X25519MLKEM768 | NULL | -
+| SecP256r1MLKEM768 | NULL | -
+| mlkem1024 | 2.16.840.1.101.3.4.4.3 | -
 | p521_mlkem1024 | NULL | OQS_OID_P521_MLKEM1024
-| SecP384r1MLKEM1024 | 1.3.6.1.4.1.42235.6 | OQS_OID_SECP384R1MLKEM1024
+| SecP384r1MLKEM1024 | 1.3.6.1.4.1.42235.6 | -
 | bp512_mlkem1024 | NULL | OQS_OID_BP512_MLKEM1024
 | bikel1 | NULL | OQS_OID_BIKEL1
 | p256_bikel1 | NULL | OQS_OID_P256_BIKEL1

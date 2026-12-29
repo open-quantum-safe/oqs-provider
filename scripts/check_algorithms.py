@@ -20,7 +20,9 @@ are reported, and those that both serve are noted. A release without a column is
 itself a difference; a development version is not.
 
 Run from the main folder after building oqsprovider with its default settings.
-oqs-template/generate.py keeps the columns when it regenerates the tables.
+oqs-template/generate.py keeps the columns when it regenerates the tables. The
+environment variable is shown as "-" if oqsprovider serves the algorithm in none
+of the releases listed, as setting it would have no effect.
 """
 
 import argparse
@@ -33,6 +35,7 @@ import sys
 UNKNOWN = '-'
 VERSION_COLUMN = re.compile(r'OpenSSL (\d+\.\d+)$')
 SECTION = re.compile(r'<!--- OQS_TEMPLATE_FRAGMENT_(IDS|OIDS)_(START|END) -->')
+VARIABLE = re.compile(r'(OQS_(?:CODEPOINT|OID)_\w+|-)(?= *\|?$)')
 
 
 class Row:
@@ -99,6 +102,34 @@ def write_columns(text, versions, support):
         elif number in by_line:
             cells = support.get((section, by_line[number].name), {})
             rewrite(number, [f' {cells.get(v, UNKNOWN)} ' for v in versions])
+    return write_variables('\n'.join(lines))
+
+
+def write_variables(text):
+    """Returns text with the environment variable of each algorithm, or "-" if
+    oqsprovider serves it in none of the releases listed."""
+    lines = text.split('\n')
+    rows = parse(text)[1]
+    by_line = {row.line: row for row in rows}
+    # The OID table of the KEMs has no columns: use those of the code points.
+    signatures = signature_names(rows)
+    kems = {row.name: row for row in rows
+            if row.section == 'IDS' and row.name not in signatures}
+    section = None
+    for number, line in enumerate(lines):
+        marker = SECTION.match(line)
+        if marker:
+            section = marker[1] if marker[2] == 'START' else None
+        elif section and line.startswith('| '):
+            name = split_row(line)[0].strip()
+            row = by_line.get(number) or kems.get(name)
+            served = set(row.support.values()) - {UNKNOWN} if row else set()
+            if served and not served & {'oqsprovider', 'both'}:
+                variable = UNKNOWN
+            else:
+                prefix = 'CODEPOINT' if section == 'IDS' else 'OID'
+                variable = f'OQS_{prefix}_{name.upper()}'
+            lines[number] = VARIABLE.sub(variable, line)
     return '\n'.join(lines)
 
 

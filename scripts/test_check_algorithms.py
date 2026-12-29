@@ -28,6 +28,7 @@ TABLE = '''Text
 |Algorithm name |    default OID    | environment variable |
 |---------------|:-----------------:|----------------------|
 | kem1 | NULL | OQS_OID_KEM1
+| stdkem | 1.2.5 | OQS_OID_STDKEM
 <!--- OQS_TEMPLATE_FRAGMENT_OIDS_END -->
 '''
 
@@ -89,6 +90,20 @@ class CheckAlgorithms(unittest.TestCase):
         self.assertEqual(
             self.values(ca.carry_over(self.table, new))['IDS', 'kem0'],
             {'4.1': '-'})
+
+    def test_variables(self):
+        def variables(text):
+            return [line.strip('|').split('|')[-1].strip()
+                    for line in text.split('\n') if line.startswith('| ')]
+
+        self.assertEqual(variables(self.table), [
+            'OQS_CODEPOINT_KEM1', '-', 'OQS_CODEPOINT_SIG1',
+            'OQS_OID_SIG1', 'OQS_OID_SIG2', 'OQS_OID_KEM1', '-'])
+        # One release in which oqsprovider serves the algorithm is enough.
+        served = LISTING.replace('4.1.0', '3.5.0').replace(
+            'default\tgroup\tSTDKEM', 'oqsprovider\tgroup\tstdkem')
+        self.assertEqual(variables(update(self.table, served)),
+                         variables(TABLE))
 
     def test_both_and_none(self):
         both = LISTING + 'default\tgroup\tOther\t0xfe00\n'
@@ -188,13 +203,15 @@ class CheckAlgorithms(unittest.TestCase):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             os.pardir, 'ALGORITHMS.md')
         with open(path, encoding='utf-8') as f:
-            versions, rows = ca.parse(f.read())
+            text = f.read()
+        versions, rows = ca.parse(text)
         self.assertTrue(versions)
         for row in rows:
             self.assertEqual(list(row.support), versions, row.name)
             self.assertLessEqual(
                 set(row.support.values()),
                 {'oqsprovider', 'default', 'both', 'none', '-'}, row.name)
+        self.assertEqual(ca.write_variables(text), text)
 
 
 if __name__ == '__main__':

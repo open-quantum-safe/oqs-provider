@@ -15,7 +15,7 @@ static OSSL_FUNC_kem_decapsulate_fn oqs_hyb_kem_decaps;
 static int oqs_evp_kem_encaps_keyslot(void *vpkemctx, unsigned char *ct,
                                       size_t *ctlen, unsigned char *secret,
                                       size_t *secretlen, int keyslot) {
-    int ret = OQS_SUCCESS, ret2 = 0;
+    int ret = -1, ret2 = 0;
 
     const PROV_OQSKEM_CTX *pkemctx = (PROV_OQSKEM_CTX *)vpkemctx;
     const OQSX_EVP_CTX *evp_ctx = pkemctx->kem->oqsx_provider_ctx.oqsx_evp_ctx;
@@ -64,20 +64,21 @@ static int oqs_evp_kem_encaps_keyslot(void *vpkemctx, unsigned char *ct,
     ctx = EVP_PKEY_CTX_new_from_pkey(libctx, pkey, NULL);
     ON_ERR_SET_GOTO(!ctx, ret, -1, err);
 
-    ret = EVP_PKEY_derive_init(ctx);
-    ON_ERR_SET_GOTO(ret <= 0, ret, -1, err);
+    ret2 = EVP_PKEY_derive_init(ctx);
+    ON_ERR_SET_GOTO(ret2 <= 0, ret, -1, err);
 
-    ret = EVP_PKEY_derive_set_peer(ctx, peerpk);
-    ON_ERR_SET_GOTO(ret <= 0, ret, -1, err);
+    ret2 = EVP_PKEY_derive_set_peer(ctx, peerpk);
+    ON_ERR_SET_GOTO(ret2 <= 0, ret, -1, err);
 
-    ret = EVP_PKEY_derive(ctx, secret, &kexDeriveLen);
-    ON_ERR_SET_GOTO(ret <= 0, ret, -1, err);
+    ret2 = EVP_PKEY_derive(ctx, secret, &kexDeriveLen);
+    ON_ERR_SET_GOTO(ret2 <= 0, ret, -1, err);
 
     pkeylen = EVP_PKEY_get1_encoded_public_key(pkey, &ctkex_encoded);
     ON_ERR_SET_GOTO(pkeylen <= 0 || !ctkex_encoded || pkeylen != pubkey_kexlen,
                     ret, -1, err);
 
     memcpy(ct, ctkex_encoded, pkeylen);
+    ret = 1;
 
 err:
     EVP_PKEY_CTX_free(ctx);
@@ -94,7 +95,7 @@ static int oqs_evp_kem_decaps_keyslot(void *vpkemctx, unsigned char *secret,
                                       int keyslot) {
     OQS_KEM_PRINTF("OQS KEM provider called: oqs_hyb_kem_decaps\n");
 
-    int ret = OQS_SUCCESS, ret2 = 0;
+    int ret = -1, ret2 = 0;
     const PROV_OQSKEM_CTX *pkemctx = (PROV_OQSKEM_CTX *)vpkemctx;
     const OQSX_EVP_CTX *evp_ctx = pkemctx->kem->oqsx_provider_ctx.oqsx_evp_ctx;
     OSSL_LIB_CTX *libctx = pkemctx->libctx;
@@ -144,13 +145,15 @@ static int oqs_evp_kem_decaps_keyslot(void *vpkemctx, unsigned char *secret,
     ctx = EVP_PKEY_CTX_new_from_pkey(libctx, pkey, NULL);
     ON_ERR_SET_GOTO(!ctx, ret, -6, err);
 
-    ret = EVP_PKEY_derive_init(ctx);
-    ON_ERR_SET_GOTO(ret <= 0, ret, -7, err);
-    ret = EVP_PKEY_derive_set_peer(ctx, peerpkey);
-    ON_ERR_SET_GOTO(ret <= 0, ret, -8, err);
+    ret2 = EVP_PKEY_derive_init(ctx);
+    ON_ERR_SET_GOTO(ret2 <= 0, ret, -7, err);
+    ret2 = EVP_PKEY_derive_set_peer(ctx, peerpkey);
+    ON_ERR_SET_GOTO(ret2 <= 0, ret, -8, err);
 
-    ret = EVP_PKEY_derive(ctx, secret, &kexDeriveLen);
-    ON_ERR_SET_GOTO(ret <= 0, ret, -9, err);
+    ret2 = EVP_PKEY_derive(ctx, secret, &kexDeriveLen);
+    ON_ERR_SET_GOTO(ret2 <= 0, ret, -9, err);
+
+    ret = 1;
 
 err:
     EVP_PKEY_free(peerpkey);
